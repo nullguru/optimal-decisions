@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asset TCO Tracker</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ── Top bar ─────────────────────────────────────────────────── -->
+<header id="topbar">
+  <span class="app-title">Asset TCO Tracker</span>
+</header>
+
+<!-- ── Main layout ────────────────────────────────────────────── -->
+<div id="layout">
+
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div id="sidebar-filters">
+      <span class="sidebar-section-label">MY DEVICES</span>
+      <div id="filter-btns">
+        <button class="filter-btn active" data-type="all">All</button>
+        <button class="filter-btn" data-type="car">🚗 Cars</button>
+        <button class="filter-btn" data-type="phone">📱 Phones</button>
+      </div>
+    </div>
+
+    <div id="device-list">
+      <!-- populated by JS -->
+    </div>
+
+    <div id="sidebar-footer">
+      <button id="add-device-btn" onclick="openAddModal()">+ Add Device</button>
+    </div>
+  </aside>
+
+  <!-- Main panel -->
+  <main id="main">
+    <div id="empty-state">
+      <div class="empty-icon">📦</div>
+      <h2>No device selected</h2>
+      <p>Add a device or pick one from the sidebar to see its Total Cost of Ownership analysis.</p>
+      <button class="btn-primary" onclick="openAddModal()">+ Add your first device</button>
+    </div>
+
+    <div id="device-panel" style="display:none">
+      <div id="device-header">
+        <div>
+          <div id="device-title"></div>
+          <div id="device-subtitle"></div>
+        </div>
+        <button class="btn-danger" id="delete-btn">Delete</button>
+      </div>
+
+      <div id="analysis-controls">
+        <div class="control-group">
+          <label for="holding-slider">Holding Period: <strong id="holding-label">5</strong> years</label>
+          <input type="range" id="holding-slider" min="1" max="15" value="5"
+                 oninput="document.getElementById('holding-label').textContent=this.value" />
+        </div>
+        <button class="btn-primary" id="analyse-btn">Analyse</button>
+      </div>
+
+      <div id="results-section" style="display:none">
+        <h3 class="section-heading">TCO Results</h3>
+        <div id="summary-cards" class="stat-row"></div>
+
+        <div class="chart-container">
+          <canvas id="euac-chart"></canvas>
+        </div>
+
+        <h3 class="section-heading">Year-by-Year Breakdown</h3>
+        <div class="table-wrap">
+          <table id="breakdown-table">
+            <thead>
+              <tr>
+                <th>Year</th>
+                <th>Age</th>
+                <th>Operating Cost</th>
+                <th>Depreciation</th>
+                <th>Annual Total</th>
+                <th>Resale Value</th>
+                <th>EUAC</th>
+              </tr>
+            </thead>
+            <tbody id="breakdown-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+</div>
+
+<!-- ── Add Device Modal ────────────────────────────────────────── -->
+<div id="modal-overlay" class="modal-hidden" onclick="closeModal(event)">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span id="modal-title">Add Device</span>
+      <button class="modal-close" onclick="closeAddModal()">&#x2715;</button>
+    </div>
+
+    <!-- Step 1: choose type -->
+    <div id="modal-step1">
+      <p class="modal-hint">What type of asset do you want to track?</p>
+      <div class="type-grid">
+        <button class="type-card" onclick="selectDeviceType('car')">
+          <span class="type-icon">&#x1F697;</span>
+          <span>Car</span>
+        </button>
+        <button class="type-card" onclick="selectDeviceType('phone')">
+          <span class="type-icon">&#x1F4F1;</span>
+          <span>Phone</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 2: fill fields -->
+    <div id="modal-step2" style="display:none">
+      <button class="back-btn" onclick="backToStep1()">&#8592; Back</button>
+      <div id="modal-fields"></div>
+      <button class="btn-primary full-width" id="save-device-btn" onclick="saveDevice()">
+        Save Device
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>

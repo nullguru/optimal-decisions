@@ -1,0 +1,1016 @@
+{
+  "metadata": {
+    "compiled_date": "2026-04-02",
+    "data_currency": "Based on 2025-2026 market data",
+    "disclaimer": "Figures are market estimates compiled from multiple sources. Actual values vary by condition, location, variant, and market dynamics."
+  },
+
+  "1_brand_depreciation": {
+    "notes": "Annual depreciation is cumulative loss from original price. Year 1 = value at end of year 1 as % of original. Market depreciation differs from IRDAI IDV depreciation.",
+
+    "brands": {
+      "maruti_suzuki": {
+        "tier": "excellent",
+        "avg_annual_depreciation_pct": {
+          "year_1": 15,
+          "year_2": 10,
+          "year_3": 8,
+          "year_4": 7,
+          "year_5": 6,
+          "year_6": 5,
+          "year_7": 5,
+          "year_8": 4,
+          "year_9": 4,
+          "year_10": 3
+        },
+        "cumulative_value_retained_pct": {
+          "year_1": 85,
+          "year_2": 75,
+          "year_3": 67,
+          "year_4": 60,
+          "year_5": 54,
+          "year_6": 49,
+          "year_7": 44,
+          "year_8": 40,
+          "year_9": 36,
+          "year_10": 33
+        },
+        "notes": "Strongest resale in India. Massive service network, high demand in used market. Swift retains 75-80% after 3 years. Brezza retains 70-75% after 3 years.",
+        "outlier_models": [
+          {
+            "model": "Jimny",
+            "behavior": "Holds value exceptionally well due to cult following, limited supply, and off-road capability. Can retain 85-90% after 2-3 years."
+          },
+          {
+            "model": "Swift",
+            "behavior": "Best-in-class resale among hatchbacks. 75-80% after 3 years."
+          },
+          {
+            "model": "Baleno",
+            "behavior": "Strong resale in premium hatchback segment."
+          }
+        ]
+      },
+
+      "hyundai": {
+        "tier": "good",
+        "avg_annual_depreciation_pct": {
+          "year_1": 18,
+          "year_2": 12,
+          "year_3": 9,
+          "year_4": 8,
+          "year_5": 7,
+          "year_6": 6,
+          "year_7": 5,
+          "year_8": 5,
+          "year_9": 4,
+          "year_10": 4
+        },
+        "cumulative_value_retained_pct": {
+          "year_1": 82,
+          "year_2": 70,
+          "year_3": 61,
+          "year_4": 53,
+          "year_5": 46,
+          "year_6": 40,
+          "year_7": 35,
+          "year_8": 30,
+          "year_9": 26,
+          "year_10": 22
+        },
+        "notes": "Second strongest resale after Maruti. Good service network and parts availability. Creta is among top resale SUVs. i20 retains 65-70% after 3 years.",
+        "outlier_models": [
+          {
+            "model": "Creta",
+            "behavior": "Best resale in compact SUV segment for Hyundai. Top 10 resale car in India."
+          }
+        ]
+      },
+
+      "tata_motors": {
+        "tier": "good",
+        "avg_annual_depreciation_pct": {
+          "year_1": 20,
+          "year_2": 12,
+          "year_3": 10,
+          "year_4": 8,
+          "year_5": 7,
+          "year_6": 6,
+          "year_7": 6,
+          "year_8": 5,
+          "year_9": 5,
+          "year_10": 4
+        },
+        "cumulative_value_retained_pct": {
+          "year_1": 80,
+          "year_2": 68,
+          "year_3": 58,
+          "year_4": 50,
+          "year_5": 43,
+          "year_6": 37,
+          "year_7": 31,
+          "year_8": 26,
+          "year_9": 21,
+          "year_10": 17
+        },
+        "notes": "Significantly improved from historical poor resale. Nexon and Punch have strong demand. EV models (Nexon EV) face faster depreciation due to battery concerns and rapid tech changes.",
+        "outlier_models": [
+          {
+            "model": "Nexon",
+            "behavior": "Top 10 resale value car in India. Strong demand keeps depreciation lower than brand average."
+          },
+          {
+            "model": "Punch",
+            "behavior": "High demand micro-SUV with good value retention."
+          },
+          {
+            "model": "Harrier",
+            "behavior": "Depreciates faster than segment average due to competition."
+          }
+        ]
+      },
+
+      "mahindra": {
+        "tier": "good",
+        "avg_annual_depreciation_pct": {
+          "year_1": 18,
+          "year_2": 11,
+          "year_3": 9,
+          "year_4": 8,
+          "year_5": 7,
+          "year_6": 6,
+          "year_7": 5,
+          "year_8": 5,
+          "year_9": 4,
+          "year_10": 4
+        },
+        "cumulative_value_retained_pct": {
+          "year_1": 82,
+          "year_2": 71,
+          "year_3": 62,
+          "year_4": 54,
+          "year_5": 47,
+          "year_6": 41,
+          "year_7": 36,
+          "year_8": 31,
+          "year_9": 27,
+          "year_10": 23
+        },
+        "notes": "Strong SUV brand equity. Thar is an exceptional outlier. XUV700 holds 70-75% after 3 years.",
+        "outlier_models": [
+          {
+            "model": "Thar",
+            "behavior": "Appreciates or holds near-original value. Retains ~80% after 3 years (diesel manual). Waiting periods and cult demand mean used Thars sometimes sell at or above ex-showroom price."
+          },
+          {
+            "model": "XUV700",
+            "behavior": "Strong demand, retains 70-75% after 3 years."
+          },
+          {
+            "model": "Bolero",
+            "behavior": "Workhorse with strong rural demand. Holds value well in tier 2-3 cities."
+          }
+        ]
+      },
+
+      "kia": {
+        "tier": "average",
+        "avg_annual_depreciation_pct": {
+          "year_1": 20,
+          "year_2": 13,
+          "year_3": 10,
+          "year_4": 9,
+          "year_5": 8,
+          "year_6": 7,
+          "year_7": 6,
+          "year_8": 5,
+          "year_9": 5,
+          "year_10": 4
+        },
+        "cumulative_value_retained_pct": {
+          "year_1": 80,
+          "year_2": 67,
+          "year_3": 57,
+          "year_4": 48,
+          "year_5": 40,
+          "year_6": 33,
+          "year_7": 27,
+          "year_8": 22,
+          "year_9": 17,
+          "year_10": 13
+        },
+        "notes": "Relatively new brand in India (since 2019). Seltos retains 65-70% after 3 years. Resale improving as brand matures and service network expands.",
+        "outlier_models": [
+          {
+            "model": "Seltos",
+            "behavior": "Best resale in Kia lineup. 65-70% retention after 3 years."
+          },
+          {
+            "model": "Sonet",
+            "behavior": "Good demand in sub-4m SUV segment."
+          }
+        ]
+      },
+
+      "toyota": {
+        "tier": "excellent",
+        "avg_annual_depreciation_pct": {
+          "year_1": 14,
+          "year_2": 9,
+          "year_3": 8,
+          "year_4": 7,
+          "year_5": 6,
+          "year_6": 5,
+          "year_7": 5,
+          "year_8": 4,
+          "year_9": 4,
+          "year_10": 3
+        },
+        "cumulative_value_retained_pct": {
+          "year_1": 86,
+          "year_2": 77,
+          "year_3": 69,
+          "year_4": 62,
+          "year_5": 56,
+          "year_6": 51,
+          "year_7": 46,
+          "year_8": 42,
+          "year_9": 38,
+          "year_10": 35
+        },
+        "notes": "Best overall resale brand in India alongside Maruti. Legendary reliability reputation. Fortuner retains 75-80% after 3 years.",
+        "outlier_models": [
+          {
+            "model": "Fortuner",
+            "behavior": "Highest resale value among all SUVs in India. 75-80% after 3 years. Cult status among politicians, celebrities, and rural affluent buyers."
+          },
+          {
+            "model": "Innova/Innova Hycross",
+            "behavior": "Exceptional resale. Used extensively in commercial/fleet use yet holds value. 70-75% after 3 years."
+          }
+        ]
+      },
+
+      "honda": {
+        "tier": "good",
+        "avg_annual_depreciation_pct": {
+          "year_1": 17,
+          "year_2": 11,
+          "year_3": 9,
+          "year_4": 8,
+          "year_5": 7,
+          "year_6": 6,
+          "year_7": 5,
+          "year_8": 5,
+          "year_9": 4,
+          "year_10": 4
+        },
+        "cumulative_value_retained_pct": {
+          "year_1": 83,
+          "year_2": 72,
+          "year_3": 63,
+          "year_4": 55,
+          "year_5": 48,
+          "year_6": 42,
+          "year_7": 37,
+          "year_8": 32,
+          "year_9": 28,
+          "year_10": 24
+        },
+        "notes": "Known for durability and balanced resale. City sedan is a benchmark. Limited product range in India currently hurts demand perception for some models.",
+        "outlier_models": [
+          {
+            "model": "City",
+            "behavior": "Strong resale in sedan segment. 65-70% after 3 years."
+          }
+        ]
+      },
+
+      "mg_motor": {
+        "tier": "average",
+        "avg_annual_depreciation_pct": {
+          "year_1": 22,
+          "year_2": 14,
+          "year_3": 11,
+          "year_4": 9,
+          "year_5": 8,
+          "year_6": 7,
+          "year_7": 6,
+          "year_8": 5,
+          "year_9": 5,
+          "year_10": 4
+        },
+        "cumulative_value_retained_pct": {
+          "year_1": 78,
+          "year_2": 64,
+          "year_3": 53,
+          "year_4": 44,
+          "year_5": 36,
+          "year_6": 29,
+          "year_7": 23,
+          "year_8": 18,
+          "year_9": 13,
+          "year_10": 9
+        },
+        "notes": "Chinese-origin brand faces resale uncertainty. Hector diesel surprisingly has best-in-class resale per Droom study (80-85% after 3 years). Limited service network is a concern for long-term ownership.",
+        "outlier_models": [
+          {
+            "model": "Hector (Diesel)",
+            "behavior": "Surprisingly strong resale - 80-85% per Droom study. Feature-loaded value proposition."
+          },
+          {
+            "model": "ZS EV",
+            "behavior": "Rapid depreciation due to EV battery concerns and newer competition."
+          }
+        ]
+      },
+
+      "skoda_vw": {
+        "tier": "poor",
+        "avg_annual_depreciation_pct": {
+          "year_1": 25,
+          "year_2": 15,
+          "year_3": 12,
+          "year_4": 10,
+          "year_5": 8,
+          "year_6": 7,
+          "year_7": 6,
+          "year_8": 5,
+          "year_9": 5,
+          "year_10": 4
+        },
+        "cumulative_value_retained_pct": {
+          "year_1": 75,
+          "year_2": 60,
+          "year_3": 48,
+          "year_4": 38,
+          "year_5": 30,
+          "year_6": 23,
+          "year_7": 17,
+          "year_8": 12,
+          "year_9": 7,
+          "year_10": 3
+        },
+        "notes": "Known for steep depreciation in India. Higher maintenance costs, expensive spare parts, and perception of unreliability hurt resale. Skoda Kushaq and VW Taigun are improving this trend slightly.",
+        "outlier_models": [
+          {
+            "model": "Skoda Kushaq / VW Taigun",
+            "behavior": "Slightly better than historical Skoda/VW resale due to India 2.0 strategy and local manufacturing."
+          },
+          {
+            "model": "Skoda Superb",
+            "behavior": "Very steep depreciation. 40-45% loss in 3 years."
+          }
+        ]
+      },
+
+      "jeep": {
+        "tier": "poor",
+        "avg_annual_depreciation_pct": {
+          "year_1": 25,
+          "year_2": 15,
+          "year_3": 12,
+          "year_4": 10,
+          "year_5": 9,
+          "year_6": 7,
+          "year_7": 6,
+          "year_8": 5,
+          "year_9": 5,
+          "year_10": 4
+        },
+        "cumulative_value_retained_pct": {
+          "year_1": 75,
+          "year_2": 60,
+          "year_3": 48,
+          "year_4": 38,
+          "year_5": 29,
+          "year_6": 22,
+          "year_7": 16,
+          "year_8": 11,
+          "year_9": 6,
+          "year_10": 2
+        },
+        "notes": "Very steep depreciation in India. Limited service network, expensive parts, low volumes. Compass depreciates 35-45% in 3 years.",
+        "outlier_models": [
+          {
+            "model": "Wrangler",
+            "behavior": "Holds value better than other Jeep models due to cult off-road status and import pricing."
+          }
+        ]
+      },
+
+      "bmw": {
+        "tier": "poor",
+        "avg_annual_depreciation_pct": {
+          "year_1": 20,
+          "year_2": 13,
+          "year_3": 10,
+          "year_4": 9,
+          "year_5": 8,
+          "year_6": 7,
+          "year_7": 6,
+          "year_8": 5,
+          "year_9": 5,
+          "year_10": 4
+        },
+        "cumulative_value_retained_pct": {
+          "year_1": 80,
+          "year_2": 67,
+          "year_3": 57,
+          "year_4": 48,
+          "year_5": 40,
+          "year_6": 33,
+          "year_7": 27,
+          "year_8": 22,
+          "year_9": 17,
+          "year_10": 13
+        },
+        "notes": "45-50% retention after 5 years. Service history critical - cars serviced at unauthorized centers lose additional 5-10%. 3 Series: Year 1 loss 12-15%, Year 2: 8-10%, Year 3: 5-6%.",
+        "outlier_models": [
+          {
+            "model": "X1",
+            "behavior": "Best resale in BMW India lineup due to lower price point and SUV demand."
+          }
+        ]
+      },
+
+      "mercedes_benz": {
+        "tier": "average",
+        "avg_annual_depreciation_pct": {
+          "year_1": 18,
+          "year_2": 12,
+          "year_3": 9,
+          "year_4": 8,
+          "year_5": 7,
+          "year_6": 6,
+          "year_7": 6,
+          "year_8": 5,
+          "year_9": 5,
+          "year_10": 4
+        },
+        "cumulative_value_retained_pct": {
+          "year_1": 82,
+          "year_2": 70,
+          "year_3": 61,
+          "year_4": 53,
+          "year_5": 46,
+          "year_6": 40,
+          "year_7": 34,
+          "year_8": 29,
+          "year_9": 24,
+          "year_10": 20
+        },
+        "notes": "Best resale among German luxury trio in India. 50-55% retention after 5 years. Largest luxury service network (100+ touchpoints). E-Class LWB retains 55-60% after 3 years. C-Class: Year 1 loss 15-20%, Year 2: 10-12%, Year 3: 5-7%.",
+        "outlier_models": [
+          {
+            "model": "E-Class LWB",
+            "behavior": "Best resale in luxury segment. 55-60% after 3 years. Chauffeur-driven demand."
+          },
+          {
+            "model": "GLC",
+            "behavior": "Strong SUV demand supports above-average resale for the brand."
+          }
+        ]
+      },
+
+      "audi": {
+        "tier": "poor",
+        "avg_annual_depreciation_pct": {
+          "year_1": 22,
+          "year_2": 14,
+          "year_3": 11,
+          "year_4": 9,
+          "year_5": 8,
+          "year_6": 7,
+          "year_7": 6,
+          "year_8": 5,
+          "year_9": 5,
+          "year_10": 4
+        },
+        "cumulative_value_retained_pct": {
+          "year_1": 78,
+          "year_2": 64,
+          "year_3": 53,
+          "year_4": 44,
+          "year_5": 36,
+          "year_6": 29,
+          "year_7": 23,
+          "year_8": 18,
+          "year_9": 13,
+          "year_10": 9
+        },
+        "notes": "Steepest depreciation among German luxury trio. 40-45% retention after 5 years. This makes Audi the best brand for used-car buyers. A4: Year 1 loss 10-12%, Year 2: 8-9%, Year 3: 4-5%.",
+        "outlier_models": [
+          {
+            "model": "Q5/Q7",
+            "behavior": "SUV models hold slightly better than sedans."
+          }
+        ]
+      }
+    }
+  },
+
+  "2_resale_platforms_valuation": {
+    "cars24": {
+      "valuation_method": "Three-pillar approach: AI pricing engine + Physical inspection + Live dealer bidding",
+      "data_volume": "10+ lakh pre-owned car transactions since 2015",
+      "inspection_parameters": 140,
+      "dealer_network": "5000+ dealers for competitive bidding",
+      "key_factors": [
+        { "factor": "Brand/Model/Variant/Fuel type", "weight": "Primary - determines base price band" },
+        { "factor": "Age (manufacturing year)", "weight": "Primary - single biggest depreciation driver" },
+        { "factor": "Kilometres driven", "weight": "Primary - deviation from avg 10-12k km/year penalized" },
+        { "factor": "Physical condition (140-point inspection)", "weight": "High - can adjust price +/- 10-15%" },
+        { "factor": "Service history (authorized vs local)", "weight": "High - especially for luxury brands" },
+        { "factor": "Number of owners", "weight": "Medium-High - 2nd owner ~5% less, 3rd+ owner ~10-15% less" },
+        { "factor": "Accident/repair history", "weight": "High - major accident can reduce value 15-25%" },
+        { "factor": "Insurance claim history", "weight": "Medium - multiple claims signal wear" },
+        { "factor": "Color", "weight": "Low-Medium - white/silver command premium; unusual colors penalized" },
+        { "factor": "Accessories/modifications", "weight": "Low - factory options add value; aftermarket less so" },
+        { "factor": "Location/regional demand", "weight": "Medium - metro vs tier-2 pricing varies 5-10%" },
+        { "factor": "Real-time market demand", "weight": "Medium - seasonal and supply-driven fluctuations" }
+      ],
+      "process_stages": [
+        "Online input (make, model, year, mileage, ownership) -> AI initial estimate",
+        "Physical 140-point inspection -> Adjusted price (can go up or down)",
+        "Live dealer bidding (5000+ dealers) -> Competitive price discovery",
+        "Final offer presented to seller"
+      ],
+      "notes": "No public weightages disclosed. Algorithm is proprietary. Initial online estimate and final price can differ by 10-20%."
+    },
+
+    "spinny": {
+      "valuation_method": "Data-centric algorithm based on transaction history",
+      "data_volume": "500,000+ transaction records",
+      "key_factors": [
+        { "factor": "Make/Model/Variant", "weight": "Primary" },
+        { "factor": "Manufacturing year", "weight": "Primary" },
+        { "factor": "Kilometres driven", "weight": "Primary" },
+        { "factor": "Geographical location", "weight": "Medium" },
+        { "factor": "Ownership history", "weight": "Medium-High" },
+        { "factor": "Service records", "weight": "Medium" },
+        { "factor": "Current market demand", "weight": "Medium" }
+      ],
+      "notes": "Spinny positions as a 'full-stack' used car platform. Cars sold with 200-point inspection and 5-day money-back guarantee. No public weightages disclosed."
+    },
+
+    "cardekho": {
+      "valuation_method": "Proprietary data science algorithm overlaying transaction data",
+      "key_factors": [
+        { "factor": "Car age", "weight": "Primary" },
+        { "factor": "Mileage", "weight": "Primary" },
+        { "factor": "Fuel type", "weight": "Primary" },
+        { "factor": "Features and variant", "weight": "Medium" },
+        { "factor": "Overall condition", "weight": "High" },
+        { "factor": "Number of owners", "weight": "Medium-High" },
+        { "factor": "Location", "weight": "Medium" },
+        { "factor": "Service history", "weight": "Medium" },
+        { "factor": "Market desirability", "weight": "Medium" }
+      ],
+      "notes": "Updated in real-time with market trends. No public weightages disclosed."
+    },
+
+    "orange_book_value_obv": {
+      "provider": "Droom",
+      "valuation_method": "US-patented algorithmic pricing engine using machine learning",
+      "coverage": "Trusted across 38+ countries",
+      "key_factors": [
+        "Make/model/trim",
+        "Kilometres driven (odometer)",
+        "Current condition (wear, dents, major repairs)",
+        "Manufacturing year",
+        "Fuel type",
+        "City/location"
+      ],
+      "notes": "Considered India's first independent algorithmic pricing benchmark for used vehicles. Often used as reference by dealers and platforms."
+    },
+
+    "common_industry_observations": {
+      "no_platform_discloses_exact_weights": true,
+      "estimated_factor_importance_ranking": [
+        "1. Brand/Model/Variant (determines 50-60% of base value)",
+        "2. Age/Year of manufacture (strongest single depreciation factor)",
+        "3. Kilometres driven (10-12k km/year is benchmark; deviation penalized)",
+        "4. Physical condition and accident history",
+        "5. Number of owners",
+        "6. Service history (authorized vs independent)",
+        "7. Location and regional demand",
+        "8. Color and optional features",
+        "9. Current market supply-demand dynamics"
+      ]
+    }
+  },
+
+  "3_irdai_idv_depreciation_schedule": {
+    "description": "Official IRDAI schedule for calculating Insured Declared Value (IDV) of vehicles for motor insurance",
+    "source": "Insurance Regulatory and Development Authority of India",
+
+    "vehicle_idv_depreciation": {
+      "description": "Depreciation applied to ex-showroom price to arrive at IDV",
+      "schedule": [
+        { "vehicle_age": "Not exceeding 6 months", "depreciation_pct": 5 },
+        { "vehicle_age": "6 months to 1 year", "depreciation_pct": 15 },
+        { "vehicle_age": "1 year to 2 years", "depreciation_pct": 20 },
+        { "vehicle_age": "2 years to 3 years", "depreciation_pct": 30 },
+        { "vehicle_age": "3 years to 4 years", "depreciation_pct": 40 },
+        { "vehicle_age": "4 years to 5 years", "depreciation_pct": 50 }
+      ],
+      "beyond_5_years": "IDV is determined by mutual agreement between insurer and insured. Typically based on condition, market value, and inspection."
+    },
+
+    "parts_depreciation_for_claims": {
+      "description": "Depreciation deducted from claim amount for specific vehicle parts during repairs",
+
+      "metal_parts": [
+        { "vehicle_age": "Not exceeding 6 months", "depreciation_pct": 0 },
+        { "vehicle_age": "6 months to 1 year", "depreciation_pct": 5 },
+        { "vehicle_age": "1 year to 2 years", "depreciation_pct": 10 },
+        { "vehicle_age": "2 years to 3 years", "depreciation_pct": 15 },
+        { "vehicle_age": "3 years to 4 years", "depreciation_pct": 25 },
+        { "vehicle_age": "4 years to 5 years", "depreciation_pct": 35 },
+        { "vehicle_age": "5 years to 10 years", "depreciation_pct": 40 },
+        { "vehicle_age": "More than 10 years", "depreciation_pct": 50 }
+      ],
+
+      "non_metal_parts": {
+        "rubber_nylon_plastic": {
+          "items": ["tyres", "tubes", "airbags", "plastic bumpers", "rubber parts"],
+          "depreciation_pct": 50
+        },
+        "fiberglass": {
+          "items": ["fiberglass body panels", "fiberglass components"],
+          "depreciation_pct": 30
+        },
+        "glass": {
+          "items": ["windshield", "windows", "glass components"],
+          "depreciation_pct": 0,
+          "notes": "No depreciation deduction on glass parts"
+        },
+        "batteries": {
+          "depreciation_pct": 50
+        }
+      }
+    },
+
+    "idv_calculation_formula": {
+      "formula": "IDV = (Manufacturer's listed selling price - Depreciation) + (Value of non-factory fitted accessories - Depreciation on accessories)",
+      "notes": "Manufacturer's listed selling price = ex-showroom price of the same make/model in current year. If model is discontinued, last known listed price is used."
+    }
+  },
+
+  "4_maintenance_costs_by_segment": {
+    "currency": "INR",
+    "notes": "All costs are approximate annual figures for 10,000-12,000 km annual usage. Costs vary by city, service center (authorized vs independent), and driving conditions.",
+
+    "segments": {
+      "hatchback": {
+        "examples": ["Maruti Swift", "Hyundai i20", "Tata Altroz", "Maruti Baleno"],
+        "annual_service_cost": {
+          "range_min": 5000,
+          "range_max": 9000,
+          "typical": 6500,
+          "notes": "Maruti cheapest at 5000-7000. Hyundai 6500-9000."
+        },
+        "tyre_replacement_set_of_4": {
+          "range_min": 12000,
+          "range_max": 24000,
+          "typical": 16000,
+          "replacement_interval_km": "40000-50000",
+          "notes": "Budget tyres from 3000/tyre. Premium (Apollo Alnac, MRF ZLX) 4000-6000/tyre."
+        },
+        "brake_pad_replacement_per_axle": {
+          "range_min": 1500,
+          "range_max": 3500,
+          "typical": 2000,
+          "replacement_interval_km": "40000-60000",
+          "notes": "Including labour. OEM pads at higher end."
+        },
+        "battery_replacement": {
+          "range_min": 3000,
+          "range_max": 7200,
+          "typical": 5000,
+          "replacement_interval_years": "3-5",
+          "notes": "Small hatchbacks (Alto, Kwid) 3000-5000. Premium hatchbacks (i20, Baleno) 5000-7200."
+        },
+        "total_annual_ownership_cost_estimate": {
+          "range_min": 15000,
+          "range_max": 30000,
+          "notes": "Excluding fuel and insurance. Including prorated tyre/battery costs."
+        }
+      },
+
+      "sedan": {
+        "examples": ["Honda City", "Hyundai Verna", "Maruti Ciaz", "Skoda Slavia"],
+        "annual_service_cost": {
+          "range_min": 7000,
+          "range_max": 14000,
+          "typical": 9000,
+          "notes": "Honda/Maruti on lower end. Skoda/VW on higher end."
+        },
+        "tyre_replacement_set_of_4": {
+          "range_min": 16000,
+          "range_max": 30000,
+          "typical": 22000,
+          "replacement_interval_km": "40000-50000",
+          "notes": "Larger tyre sizes than hatchbacks. 4000-7500/tyre."
+        },
+        "brake_pad_replacement_per_axle": {
+          "range_min": 2000,
+          "range_max": 4500,
+          "typical": 3000,
+          "replacement_interval_km": "40000-60000"
+        },
+        "battery_replacement": {
+          "range_min": 6500,
+          "range_max": 9000,
+          "typical": 7500,
+          "replacement_interval_years": "3-5"
+        },
+        "total_annual_ownership_cost_estimate": {
+          "range_min": 20000,
+          "range_max": 40000
+        }
+      },
+
+      "compact_suv": {
+        "examples": ["Hyundai Creta", "Tata Nexon", "Kia Sonet", "Maruti Brezza"],
+        "annual_service_cost": {
+          "range_min": 7000,
+          "range_max": 12000,
+          "typical": 9000,
+          "notes": "Tata slightly higher for SUVs. Maruti Brezza surprisingly expensive per Autocar study."
+        },
+        "tyre_replacement_set_of_4": {
+          "range_min": 18000,
+          "range_max": 32000,
+          "typical": 24000,
+          "replacement_interval_km": "40000-50000",
+          "notes": "SUV-rated tyres cost more. 4500-8000/tyre."
+        },
+        "brake_pad_replacement_per_axle": {
+          "range_min": 2500,
+          "range_max": 5000,
+          "typical": 3500,
+          "replacement_interval_km": "40000-60000"
+        },
+        "battery_replacement": {
+          "range_min": 7000,
+          "range_max": 10500,
+          "typical": 8500,
+          "replacement_interval_years": "3-5",
+          "notes": "Diesel variants need higher CCA batteries, adding 800-2000."
+        },
+        "total_annual_ownership_cost_estimate": {
+          "range_min": 22000,
+          "range_max": 45000
+        }
+      },
+
+      "mid_suv": {
+        "examples": ["Kia Seltos", "MG Hector", "Hyundai Alcazar", "Tata Safari"],
+        "annual_service_cost": {
+          "range_min": 8000,
+          "range_max": 15000,
+          "typical": 11000,
+          "notes": "MG and Kia service costs 7000-9500. Tata Safari higher end."
+        },
+        "tyre_replacement_set_of_4": {
+          "range_min": 22000,
+          "range_max": 40000,
+          "typical": 30000,
+          "replacement_interval_km": "40000-50000",
+          "notes": "Larger SUV tyres. 5500-10000/tyre."
+        },
+        "brake_pad_replacement_per_axle": {
+          "range_min": 3000,
+          "range_max": 6000,
+          "typical": 4000,
+          "replacement_interval_km": "35000-50000",
+          "notes": "Heavier vehicles wear brakes faster."
+        },
+        "battery_replacement": {
+          "range_min": 8000,
+          "range_max": 12000,
+          "typical": 10000,
+          "replacement_interval_years": "3-5"
+        },
+        "total_annual_ownership_cost_estimate": {
+          "range_min": 28000,
+          "range_max": 55000
+        }
+      },
+
+      "full_suv": {
+        "examples": ["Toyota Fortuner", "Mahindra XUV700", "MG Gloster", "Hyundai Tucson"],
+        "annual_service_cost": {
+          "range_min": 10000,
+          "range_max": 20000,
+          "typical": 15000,
+          "notes": "Toyota Fortuner service is affordable relative to segment. Larger engines need more fluids."
+        },
+        "tyre_replacement_set_of_4": {
+          "range_min": 30000,
+          "range_max": 60000,
+          "typical": 40000,
+          "replacement_interval_km": "40000-50000",
+          "notes": "Larger 17-18 inch tyres. Premium options can reach 80000."
+        },
+        "brake_pad_replacement_per_axle": {
+          "range_min": 3500,
+          "range_max": 7000,
+          "typical": 5000,
+          "replacement_interval_km": "30000-45000"
+        },
+        "battery_replacement": {
+          "range_min": 9500,
+          "range_max": 15000,
+          "typical": 12000,
+          "replacement_interval_years": "3-4"
+        },
+        "total_annual_ownership_cost_estimate": {
+          "range_min": 35000,
+          "range_max": 70000
+        }
+      },
+
+      "luxury": {
+        "examples": ["BMW 3 Series", "Mercedes C-Class", "Audi A4", "BMW X1"],
+        "annual_service_cost": {
+          "range_min": 30000,
+          "range_max": 90000,
+          "typical": 50000,
+          "notes": "BMW 3 Series: 30-45k initial years, 60k+ after year 4. Mercedes C-Class: 60-90k/year. Audi A4: 30-60k/year. Service Inclusive packages (BMW ~40k for 3yr/40k km) reduce initial cost. Post-warranty costs escalate significantly."
+        },
+        "tyre_replacement_set_of_4": {
+          "range_min": 40000,
+          "range_max": 100000,
+          "typical": 60000,
+          "replacement_interval_km": "30000-40000",
+          "notes": "Run-flat tyres (BMW) significantly more expensive. 10000-25000/tyre."
+        },
+        "brake_pad_replacement_per_axle": {
+          "range_min": 8000,
+          "range_max": 20000,
+          "typical": 12000,
+          "replacement_interval_km": "30000-50000",
+          "notes": "Ceramic pads, sensors, and electronic systems increase costs."
+        },
+        "battery_replacement": {
+          "range_min": 15000,
+          "range_max": 35000,
+          "typical": 22000,
+          "replacement_interval_years": "3-5",
+          "notes": "AGM batteries required. Multiple battery systems in some models."
+        },
+        "total_annual_ownership_cost_estimate": {
+          "range_min": 60000,
+          "range_max": 200000,
+          "notes": "Including wear-and-tear parts, Mercedes can reach 1.5-2 lakh/year."
+        }
+      }
+    }
+  },
+
+  "5_rto_transfer_charges": {
+    "description": "Vehicle ownership transfer (RC transfer) charges across Indian states",
+    "last_updated": "2025-2026",
+
+    "fee_components": {
+      "transfer_fee_form_29_30": {
+        "description": "Basic fee for ownership transfer application (Form 29: Notice of transfer, Form 30: Application for transfer)",
+        "range": "150-500",
+        "currency": "INR"
+      },
+      "smart_card_rc_fee": {
+        "description": "Fee for issuing new smart card RC in buyer's name",
+        "typical": 200,
+        "currency": "INR"
+      },
+      "postal_delivery": {
+        "description": "Speed post delivery of new RC to registered address",
+        "range": "30-180",
+        "currency": "INR"
+      },
+      "hypothecation_removal": {
+        "description": "If vehicle had a loan, fee to remove hypothecation endorsement",
+        "range": "150-200",
+        "currency": "INR"
+      },
+      "noc_fee_interstate": {
+        "description": "No Objection Certificate for inter-state transfers",
+        "typical": 300,
+        "currency": "INR",
+        "validity": "6 months from issue"
+      },
+      "fitness_certificate": {
+        "description": "Required for vehicles older than 15 years (or 10 years in some states for diesel)",
+        "range": "300-700",
+        "currency": "INR"
+      },
+      "road_tax_differential_interstate": {
+        "description": "If transferring between states, difference in road tax must be paid to new state",
+        "notes": "Varies widely. Can be the largest cost component in interstate transfers. Depends on vehicle value and state tax rates."
+      }
+    },
+
+    "state_wise_approximate_total": {
+      "notes": "Same-state within-RTO transfer. Excludes road tax differential for interstate.",
+      "states": {
+        "delhi": {
+          "transfer_fee": "150",
+          "smart_card": "200",
+          "postal": "30-180",
+          "total_approx": "380-530"
+        },
+        "maharashtra": {
+          "transfer_fee": "300-500",
+          "smart_card": "200",
+          "total_approx": "500-700"
+        },
+        "karnataka": {
+          "transfer_fee": "300-400",
+          "smart_card": "200",
+          "total_approx": "500-600"
+        },
+        "tamil_nadu": {
+          "transfer_fee": "300-500",
+          "smart_card": "200",
+          "total_approx": "500-700"
+        },
+        "gujarat": {
+          "transfer_fee": "300-400",
+          "smart_card": "200",
+          "total_approx": "500-600"
+        },
+        "uttar_pradesh": {
+          "transfer_fee": "200-350",
+          "smart_card": "200",
+          "noc_if_needed": "300",
+          "total_approx": "350-550"
+        },
+        "haryana": {
+          "transfer_fee": "300+",
+          "smart_card": "200",
+          "total_approx": "500-700"
+        },
+        "punjab": {
+          "transfer_fee": "300-500",
+          "smart_card": "200",
+          "total_approx": "500-700"
+        },
+        "madhya_pradesh": {
+          "transfer_fee": "300-400",
+          "smart_card": "200",
+          "total_approx": "500-600"
+        },
+        "rajasthan": {
+          "transfer_fee": "300-500",
+          "smart_card": "200",
+          "total_approx": "500-700"
+        },
+        "west_bengal": {
+          "transfer_fee": "300-500",
+          "smart_card": "200",
+          "total_approx": "500-700"
+        },
+        "telangana": {
+          "transfer_fee": "300-500",
+          "smart_card": "200",
+          "total_approx": "500-700"
+        },
+        "kerala": {
+          "transfer_fee": "300-500",
+          "smart_card": "200",
+          "total_approx": "500-700"
+        }
+      }
+    },
+
+    "interstate_transfer_additional_costs": {
+      "re_registration_total_typical": "5000-15000",
+      "includes": [
+        "RTO re-registration fee",
+        "New number plates",
+        "Road tax differential (can be 3-15% of vehicle value depending on states)",
+        "Agent/facilitator charges (if used)",
+        "NOC processing"
+      ],
+      "notes": "Road tax is the largest variable. States like Kerala, Karnataka have higher road tax rates. Some states offer partial refund of road tax paid in origin state."
+    },
+
+    "process_notes": {
+      "online_availability": "Most states now support online RC transfer via Parivahan portal (parivahan.gov.in)",
+      "timeline": "7-30 working days depending on state and whether online or offline",
+      "documents_required": [
+        "Form 29 (Notice of transfer)",
+        "Form 30 (Application for transfer)",
+        "Original RC",
+        "Insurance transfer proof",
+        "PUC certificate",
+        "ID/address proof of buyer",
+        "Sale deed/invoice",
+        "NOC from financer (if loan was active)"
+      ]
+    }
+  }
+}

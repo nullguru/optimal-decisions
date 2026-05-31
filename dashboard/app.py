@@ -1,0 +1,401 @@
+"""
+Flask backend for Device Decision Dashboard.
+Serves the UI and provides JSON API endpoints for calculations.
+
+Endpoints:
+  /api/device/tco      - generic TCO for any device type
+  /api/device/compare  - compare keep vs. replace for any device
+  /api/device/types    - list supported device types and their input fields
+  /api/resale          - car-specific (legacy, preserved)
+  /api/tco             - car-specific (legacy, preserved)
+  /api/compare         - car-specific (legacy, preserved)
+"""
+
+import sys
+import os
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from flask import Flask, render_template, jsonify, request
+
+from devices.car.tco import CarProfile, calculate_tco
+from devices.car.depreciation import (
+    calculate_resale_value, resale_value_over_years, get_brand_tier,
+    BRAND_TIERS, MODEL_OVERRIDES,
+)
+from devices.car.insurance import calculate_annual_insurance, insurance_cost_over_years
+from devices.car.maintenance import (
+    total_annual_maintenance, maintenance_cost_over_years,
+    SEGMENT_DATA, guess_segment,
+)
+from devices.car.fuel import get_fuel_price, fuel_cost_projected, FALLBACK_PRICES
+from devices.car.comparison import (
+    optimal_sell_year, side_by_side_comparison, break_even_analysis,
+    marginal_cost_of_keeping,
+)
+from devices import calculate_device_tco, DEVICE_REGISTRY, get_device_class
+from devices.car import CarDeviceProfile
+from store import (
+    get_all_devices, get_device, add_device, save_analysis, delete_device,
+)
+
+app = Flask(__name__)
+
+
+def _build_car_profile(data: dict) -> CarProfile:
+    """Build a CarProfile from request JSON."""
+    return CarProfile(
+        purchase_price=float(data.get("purchase_price", 0)),
+        brand=data.get("brand", ""),
+        model=data.get("model", ""),
+        variant=data.get("variant", ""),
+        fuel_type=data.get("fuel_type", "petrol"),
+        engine_cc=int(data.get("engine_cc", 1200)),
+        segment=data.get("segment", ""),
+        transmission=data.get("transmission", "manual"),
+        mileage_kmpl=float(data.get("mileage_kmpl", 15)),
+        monthly_km=float(data.get("monthly_km", 1000)),
+        city=data.get("city", "delhi"),
+        registration_city=data.get("registration_city", "") or data.get("city", "delhi"),
+        bs_norm=data.get("bs_norm", "BS6"),
+        num_owners=int(data.get("num_owners", 1)),
+        current_age_years=float(data.get("current_age_years", 0)),
+        current_km=float(data.get("current_km", 0)),
+        service_history=data.get("service_history", "authorized"),
+        has_extended_warranty=data.get("has_extended_warranty", False),
+        insurance_addons=data.get("insurance_addons", ["zero_dep"]),
+        original_ex_showroom=float(data.get("original_ex_showroom", 0)),
+        current_idv=float(data.get("current_idv", 0)),
+    )
+
+
+# ── Pages ─────────────────────────────────────────────────────────────────────
+
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+
+# ── API: Reference Data ───────────────────────────────────────────────────────
+
+@app.route("/api/reference")
+def reference_data():
+    """Return brand tiers, segments, cities, etc. for populating dropdowns."""
+    brands = []
+    for tier_name, tier_data in BRAND_TIERS.items():
+        for brand in tier_data["brands"]:
+            brands.append({"name": brand.title(), "tier": tier_name})
+
+    segments = [
+        {"key": k, "label": k.replace("_", " ").title(), "examples": v["examples"]}
+        for k, v in SEGMENT_DATA.items()
+    ]
+
+    cities = sorted(set(FALLBACK_PRICES["petrol"].keys()) - {"default"})
+
+    return jsonify({
+        "brands": brands,
+        "segments": segments,
+        "cities": [c.title() for c in cities],
+        "fuel_types": ["Petrol", "Diesel", "CNG", "EV", "Hybrid"],
+        "transmissions": ["Manual", "Automatic"],
+    })
+
+
+# ── API: Resale Value ─────────────────────────────────────────────────────────
+
+@app.route("/api/resale", methods=["POST"])
+def api_resale():
+    data = request.json
+    car = _build_car_profile(data)
+    # Use original_ex_showroom as the depreciation baseline (handles 2nd owner / IDV back-calc)
+    result = calculate_resale_value(
+        purchase_price=car.original_ex_showroom,
+        age_years=float(data.get("current_age_years", 0)),
+        km_driven=float(data.get("current_km", 0)),
+        brand=data.get("brand", ""),
+        model=data.get("model", ""),
+        fuel_type=data.get("fuel_type", "petrol"),
+        num_owners=int(data.get("num_owners", 1)),
+        registration_city=data.get("registration_city", ""),
+        bs_norm=data.get("bs_norm", "BS6"),
+        service_history=data.get("service_history", "authorized"),
+        accident_history=data.get("accident_history", False),
+        major_accident=data.get("major_accident", False),
+        repainted_panels=int(data.get("repainted_panels", 0)),
+        flood_damage=data.get("flood_damage", False),
+    )
+    # Add context about which prices were used
+    result["price_context"] = {
+        "your_purchase_price": car.purchase_price,
+        "original_ex_showroom_used": round(car.original_ex_showroom),
+        "current_idv_provided": car.current_idv if car.current_idv > 0 else None,
+        "ex_showroom_source": (
+            "provided" if float(data.get("original_ex_showroom", 0)) > 0
+            else "back-calculated from IDV" if car.current_idv > 0
+            else "same as purchase price (1st owner)"
+        ),
+    }
+    return jsonify(result)
+
+
+# ── API: Full TCO Analysis ────────────────────────────────────────────────────
+
+@app.route("/api/tco", methods=["POST"])
+def api_tco():
+    data = request.json
+    car = _build_car_profile(data)
+    holding_years = int(data.get("holding_years", 10))
+    result = calculate_tco(car, holding_years=holding_years)
+    return jsonify(result)
+
+
+# ── API: Comparison ───────────────────────────────────────────────────────────
+
+@app.route("/api/compare", methods=["POST"])
+def api_compare():
+    data = request.json
+    current = _build_car_profile(data["current_car"])
+    new = _build_car_profile(data["new_car"])
+    max_years = int(data.get("max_years", 12))
+
+    tco_current = calculate_tco(current, holding_years=max_years)
+    tco_new = calculate_tco(new, holding_years=max_years)
+    switch = optimal_sell_year(current, new, max_years)
+    comparison = side_by_side_comparison(current, new, max_years)
+
+    sell_yr = switch["optimal_sell_year"] or tco_current["optimal_hold_year"]
+    be = break_even_analysis(current, new, sell_yr, max_years + 3)
+
+    return jsonify({
+        "current_tco": tco_current,
+        "new_tco": tco_new,
+        "switch_analysis": switch,
+        "comparison": comparison,
+        "break_even": be,
+    })
+
+
+# ── API: Fuel Price ───────────────────────────────────────────────────────────
+
+@app.route("/api/fuel-price")
+def api_fuel_price():
+    fuel_type = request.args.get("fuel_type", "petrol")
+    city = request.args.get("city", "delhi")
+    price = get_fuel_price(fuel_type, city)
+    return jsonify({"fuel_type": fuel_type, "city": city, "price": price})
+
+
+# ── API: Generic Device Endpoints ────────────────────────────────────────────
+
+@app.route("/api/device/types")
+def api_device_types():
+    """Return all supported device types with their input field schemas."""
+    return jsonify({
+        key: {
+            "label": entry["label"],
+            "icon": entry["icon"],
+            "fields": entry["fields"],
+            "cost_labels": entry["cost_labels"],
+        }
+        for key, entry in DEVICE_REGISTRY.items()
+    })
+
+
+def _build_device_profile(device_type: str, data: dict):
+    """Build any DeviceProfile subclass from a flat request dict."""
+    DeviceCls = get_device_class(device_type)
+
+    if device_type == "car":
+        return CarDeviceProfile(
+            purchase_price=float(data.get("purchase_price", 0)),
+            brand=data.get("brand", ""),
+            model=data.get("model", ""),
+            variant=data.get("variant", ""),
+            fuel_type=data.get("fuel_type", "petrol"),
+            engine_cc=int(data.get("engine_cc", 1200)),
+            segment=data.get("segment", ""),
+            transmission=data.get("transmission", "manual"),
+            mileage_kmpl=float(data.get("mileage_kmpl", 15)),
+            monthly_km=float(data.get("monthly_km", 1000)),
+            city=data.get("city", "delhi"),
+            registration_city=data.get("registration_city", "") or data.get("city", "delhi"),
+            bs_norm=data.get("bs_norm", "BS6"),
+            num_owners=int(data.get("num_owners", 1)),
+            current_age_years=float(data.get("current_age_years", 0)),
+            current_km=float(data.get("current_km", 0)),
+            service_history=data.get("service_history", "authorized"),
+            has_extended_warranty=data.get("has_extended_warranty", False),
+            insurance_addons=data.get("insurance_addons", ["zero_dep"]),
+            original_ex_showroom=float(data.get("original_ex_showroom", 0)),
+            current_idv=float(data.get("current_idv", 0)),
+        )
+
+    if device_type == "phone":
+        return DeviceCls(
+            purchase_price=float(data.get("purchase_price", 0)),
+            brand=data.get("brand", ""),
+            model=data.get("model", ""),
+            current_age_years=float(data.get("current_age_years", 0)),
+            monthly_plan=float(data.get("monthly_plan", 0)),
+            accessories_per_year=float(data.get("accessories_per_year", 1500)),
+        )
+
+    # Fallback: pass all numeric/string fields as kwargs (works for future simple devices)
+    return DeviceCls(**{k: v for k, v in data.items()})
+
+
+@app.route("/api/device/tco", methods=["POST"])
+def api_device_tco():
+    """
+    Generic TCO analysis for any device type.
+
+    Request body:
+      { "device_type": "car" | "phone" | ..., "holding_years": 5, ...device fields... }
+    """
+    data = request.json
+    device_type = data.get("device_type", "car")
+    holding_years = int(data.get("holding_years", 5))
+
+    try:
+        device = _build_device_profile(device_type, data)
+    except (ValueError, KeyError) as e:
+        return jsonify({"error": str(e)}), 400
+
+    result = calculate_device_tco(device, holding_years=holding_years)
+    return jsonify(result)
+
+
+@app.route("/api/device/compare", methods=["POST"])
+def api_device_compare():
+    """
+    Compare keeping the current device vs. replacing with a new one.
+
+    Request body:
+      {
+        "current": { "device_type": "phone", ...fields... },
+        "replacement": { "device_type": "phone", ...fields... },
+        "holding_years": 5
+      }
+
+    Returns TCO for both, plus the annualized cost difference at each year,
+    and the crossover year where switching saves money.
+    """
+    data = request.json
+    holding_years = int(data.get("holding_years", 5))
+
+    try:
+        current = _build_device_profile(
+            data["current"]["device_type"], data["current"]
+        )
+        replacement = _build_device_profile(
+            data["replacement"]["device_type"], data["replacement"]
+        )
+    except (ValueError, KeyError) as e:
+        return jsonify({"error": str(e)}), 400
+
+    tco_current = calculate_device_tco(current, holding_years=holding_years)
+    tco_replacement = calculate_device_tco(replacement, holding_years=holding_years)
+
+    # Find the crossover: first year where replacement's EUAC < current's EUAC
+    crossover_year = None
+    annual_delta = []
+    for i in range(holding_years):
+        delta = tco_replacement["euac"][i] - tco_current["euac"][i]
+        annual_delta.append({"year": i + 1, "euac_delta": round(delta)})
+        if crossover_year is None and delta < 0:
+            crossover_year = i + 1
+
+    # Cost of switching now: sell current at market value, buy replacement
+    current_resale_now = tco_current["device"]["market_value_now"]
+    switch_cost = replacement.purchase_price - current_resale_now
+
+    return jsonify({
+        "current_tco": tco_current,
+        "replacement_tco": tco_replacement,
+        "switch_cost_now": round(switch_cost),
+        "current_resale_now": current_resale_now,
+        "annual_euac_delta": annual_delta,
+        "crossover_year": crossover_year,
+        "recommendation": (
+            f"Switch in year {crossover_year} — replacement's annualized cost drops below current's."
+            if crossover_year
+            else "Keeping the current device has a lower annualized cost across the full analysis window."
+        ),
+    })
+
+
+# ── API: Device Store ─────────────────────────────────────────────────────────
+
+@app.route("/api/devices", methods=["GET"])
+def api_list_devices():
+    """List all stored devices (with analysis_cache included)."""
+    return jsonify({"devices": get_all_devices()})
+
+
+@app.route("/api/devices", methods=["POST"])
+def api_add_device():
+    """
+    Add a device to the store.
+
+    Body: { device_type, brand, model, ...fields }
+    All body fields except device_type/brand/model are stored in fields.
+    """
+    data = request.json or {}
+    device_type = data.get("device_type", "car")
+    brand = data.get("brand", "")
+    model = data.get("model", "")
+    # Store everything else in fields
+    fields = {k: v for k, v in data.items() if k not in ("device_type", "brand", "model")}
+    record = add_device(device_type, brand, model, fields)
+    return jsonify(record), 201
+
+
+@app.route("/api/devices/<device_id>", methods=["GET"])
+def api_get_device(device_id):
+    """Return a single device (with cached analysis if present)."""
+    record = get_device(device_id)
+    if record is None:
+        return jsonify({"error": "Device not found"}), 404
+    return jsonify(record)
+
+
+@app.route("/api/devices/<device_id>", methods=["DELETE"])
+def api_delete_device(device_id):
+    """Delete a device from the store."""
+    if not delete_device(device_id):
+        return jsonify({"error": "Device not found"}), 404
+    return jsonify({"deleted": True})
+
+
+@app.route("/api/devices/<device_id>/analyse", methods=["POST"])
+def api_analyse_device(device_id):
+    """
+    Run TCO analysis for the stored device, cache the result, and return it.
+
+    Body: { "holding_years": 5 }
+    """
+    record = get_device(device_id)
+    if record is None:
+        return jsonify({"error": "Device not found"}), 404
+
+    data = request.json or {}
+    holding_years = int(data.get("holding_years", 5))
+
+    # Merge stored fields with device_type for profile building
+    profile_data = dict(record.get("fields", {}))
+    profile_data.setdefault("brand", record["brand"])
+    profile_data.setdefault("model", record["model"])
+
+    try:
+        device = _build_device_profile(record["device_type"], profile_data)
+    except (ValueError, KeyError) as e:
+        return jsonify({"error": str(e)}), 400
+
+    result = calculate_device_tco(device, holding_years=holding_years)
+    save_analysis(device_id, holding_years, result)
+    return jsonify(result)
+
+
+if __name__ == "__main__":
+    app.run(debug=True, port=5050)
