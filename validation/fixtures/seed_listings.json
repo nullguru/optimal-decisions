@@ -1,0 +1,23 @@
+{
+  "description": "Hand-built sample of real-world-representative used-car listings with their ORIGINAL ex-showroom price, for offline accuracy validation. Asking prices are approximate market observations (2024-2026) for analysis only.",
+  "listings": [
+    {"brand": "Maruti Suzuki", "model": "Swift", "variant": "VXI", "age_years": 3, "km_driven": 34000, "city": "delhi", "fuel_type": "petrol", "num_owners": 1, "original_ex_showroom": 750000, "asking_price": 560000},
+    {"brand": "Maruti Suzuki", "model": "Baleno", "variant": "Delta", "age_years": 4, "km_driven": 48000, "city": "mumbai", "fuel_type": "petrol", "num_owners": 1, "original_ex_showroom": 820000, "asking_price": 560000},
+    {"brand": "Hyundai", "model": "Creta", "variant": "SX", "age_years": 3, "km_driven": 40000, "city": "bangalore", "fuel_type": "petrol", "num_owners": 1, "original_ex_showroom": 1500000, "asking_price": 1080000},
+    {"brand": "Hyundai", "model": "i20", "variant": "Asta", "age_years": 5, "km_driven": 62000, "city": "delhi", "fuel_type": "petrol", "num_owners": 2, "original_ex_showroom": 950000, "asking_price": 520000},
+    {"brand": "Tata", "model": "Nexon", "variant": "XZ", "age_years": 3, "km_driven": 38000, "city": "pune", "fuel_type": "petrol", "num_owners": 1, "original_ex_showroom": 1100000, "asking_price": 760000},
+    {"brand": "Tata", "model": "Harrier", "variant": "XT", "age_years": 4, "km_driven": 55000, "city": "delhi", "fuel_type": "diesel", "num_owners": 1, "original_ex_showroom": 1800000, "asking_price": 1150000},
+    {"brand": "Toyota", "model": "Innova Crysta", "variant": "GX", "age_years": 5, "km_driven": 80000, "city": "chennai", "fuel_type": "diesel", "num_owners": 1, "original_ex_showroom": 1900000, "asking_price": 1450000},
+    {"brand": "Toyota", "model": "Fortuner", "variant": "4x2", "age_years": 4, "km_driven": 60000, "city": "hyderabad", "fuel_type": "diesel", "num_owners": 1, "original_ex_showroom": 3500000, "asking_price": 2900000},
+    {"brand": "Mahindra", "model": "Thar", "variant": "LX", "age_years": 2, "km_driven": 22000, "city": "delhi", "fuel_type": "diesel", "num_owners": 1, "original_ex_showroom": 1500000, "asking_price": 1450000},
+    {"brand": "Honda", "model": "City", "variant": "VX", "age_years": 5, "km_driven": 65000, "city": "mumbai", "fuel_type": "petrol", "num_owners": 1, "original_ex_showroom": 1400000, "asking_price": 820000},
+    {"brand": "Kia", "model": "Seltos", "variant": "HTX", "age_years": 3, "km_driven": 42000, "city": "bangalore", "fuel_type": "petrol", "num_owners": 1, "original_ex_showroom": 1600000, "asking_price": 1100000},
+    {"brand": "Skoda", "model": "Rapid", "variant": "Ambition", "age_years": 6, "km_driven": 78000, "city": "delhi", "fuel_type": "petrol", "num_owners": 2, "original_ex_showroom": 1100000, "asking_price": 480000},
+    {"brand": "Volkswagen", "model": "Polo", "variant": "Comfortline", "age_years": 7, "km_driven": 85000, "city": "pune", "fuel_type": "petrol", "num_owners": 2, "original_ex_showroom": 900000, "asking_price": 360000},
+    {"brand": "Renault", "model": "Kwid", "variant": "RXT", "age_years": 4, "km_driven": 40000, "city": "delhi", "fuel_type": "petrol", "num_owners": 1, "original_ex_showroom": 500000, "asking_price": 280000},
+    {"brand": "Maruti Suzuki", "model": "Ertiga", "variant": "ZXI", "age_years": 3, "km_driven": 45000, "city": "ahmedabad", "fuel_type": "petrol", "num_owners": 1, "original_ex_showroom": 1150000, "asking_price": 880000},
+    {"brand": "Hyundai", "model": "Venue", "variant": "SX", "age_years": 4, "km_driven": 50000, "city": "kolkata", "fuel_type": "petrol", "num_owners": 1, "original_ex_showroom": 1050000, "asking_price": 680000},
+    {"brand": "Mahindra", "model": "XUV700", "variant": "AX5", "age_years": 2, "km_driven": 28000, "city": "delhi", "fuel_type": "diesel", "num_owners": 1, "original_ex_showroom": 2000000, "asking_price": 1700000},
+    {"brand": "Tata", "model": "Tiago", "variant": "XZ", "age_years": 5, "km_driven": 58000, "city": "mumbai", "fuel_type": "petrol", "num_owners": 2, "original_ex_showroom": 650000, "asking_price": 360000}
+  ]
+}

@@ -13,6 +13,8 @@ from .depreciation import resale_value_over_years
 from .fuel import fuel_cost_projected, get_fuel_price
 from .insurance import insurance_cost_over_years, back_calculate_ex_showroom_from_idv
 from .maintenance import maintenance_cost_over_years, guess_segment
+from .onroad import build_on_road_price
+from .market_data import get_reference_price
 
 
 class CarDeviceProfile(DeviceProfile):
@@ -48,8 +50,13 @@ class CarDeviceProfile(DeviceProfile):
         insurance_addons: Optional[list] = None,
         original_ex_showroom: float = 0.0,
         current_idv: float = 0.0,
+        market: str = "india",
+        state: str = "",
+        compute_on_road: bool = False,
     ):
         super().__init__(purchase_price, brand, model, current_age_years, currency="INR")
+        self.market = market
+        self.state = state
         self.variant = variant
         self.fuel_type = fuel_type
         self.engine_cc = engine_cc
@@ -71,8 +78,32 @@ class CarDeviceProfile(DeviceProfile):
         elif current_idv > 0 and current_age_years > 0:
             age_months = int(current_age_years * 12)
             self.original_ex_showroom = back_calculate_ex_showroom_from_idv(current_idv, age_months)
+        elif purchase_price <= 0:
+            # No price supplied — try the curated reference cache (hybrid).
+            ref = get_reference_price(brand, model, variant, city)
+            self.original_ex_showroom = ref if ref else purchase_price
+            if ref:
+                self.purchase_price = ref
         else:
             self.original_ex_showroom = purchase_price
+
+        # New-car on-road price build-up. For a brand-new car the entered
+        # purchase_price is the EX-SHOWROOM figure; the user's real capital
+        # outflow is the on-road price (ex-showroom + road tax + registration
+        # + first-year insurance + ...). We set purchase_price (the EUAC
+        # capital term) to the on-road total but keep original_ex_showroom as
+        # the ex-showroom so depreciation/IDV always baseline correctly.
+        self.on_road_breakdown = None
+        if compute_on_road and current_age_years == 0:
+            self.on_road_breakdown = build_on_road_price(
+                ex_showroom=self.original_ex_showroom,
+                state=self.state,
+                fuel_type=self.fuel_type,
+                engine_cc=self.engine_cc,
+                city=self.city,
+                market=self.market,
+            )
+            self.purchase_price = self.on_road_breakdown["on_road_price"]
 
         # Pre-compute projections once (cache for repeated calls)
         self._max_years_cached = 0

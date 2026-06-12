@@ -1012,5 +1012,138 @@
         "NOC from financer (if loan was active)"
       ]
     }
+  },
+
+  "6_on_road_price_components": {
+    "description": "New-car on-road price build-up. Road tax is state-specific and slabbed by ex-showroom price band and fuel type. Rates are representative approximations for analysis (target +-20% accuracy), not legal quotes.",
+    "market": "india",
+    "road_tax_by_state": {
+      "delhi": {
+        "label": "Delhi (NCT)",
+        "slabs": [
+          {"max_ex_showroom": 600000, "petrol": 0.04, "diesel": 0.05, "cng": 0.04},
+          {"max_ex_showroom": 1000000, "petrol": 0.07, "diesel": 0.085, "cng": 0.07},
+          {"max_ex_showroom": null, "petrol": 0.10, "diesel": 0.125, "cng": 0.10}
+        ]
+      },
+      "haryana": {
+        "label": "Haryana",
+        "slabs": [
+          {"max_ex_showroom": 600000, "petrol": 0.05, "diesel": 0.05, "cng": 0.05},
+          {"max_ex_showroom": 2000000, "petrol": 0.08, "diesel": 0.08, "cng": 0.08},
+          {"max_ex_showroom": null, "petrol": 0.10, "diesel": 0.10, "cng": 0.10}
+        ]
+      },
+      "uttar_pradesh": {
+        "label": "Uttar Pradesh",
+        "slabs": [
+          {"max_ex_showroom": 1000000, "petrol": 0.08, "diesel": 0.08, "cng": 0.08},
+          {"max_ex_showroom": null, "petrol": 0.10, "diesel": 0.10, "cng": 0.10}
+        ]
+      },
+      "maharashtra": {
+        "label": "Maharashtra",
+        "slabs": [
+          {"max_ex_showroom": 1000000, "petrol": 0.11, "diesel": 0.13, "cng": 0.07},
+          {"max_ex_showroom": 2000000, "petrol": 0.12, "diesel": 0.14, "cng": 0.08},
+          {"max_ex_showroom": null, "petrol": 0.13, "diesel": 0.15, "cng": 0.09}
+        ]
+      },
+      "karnataka": {
+        "label": "Karnataka",
+        "slabs": [
+          {"max_ex_showroom": 500000, "petrol": 0.13, "diesel": 0.13, "cng": 0.13},
+          {"max_ex_showroom": 1000000, "petrol": 0.14, "diesel": 0.14, "cng": 0.14},
+          {"max_ex_showroom": 2000000, "petrol": 0.17, "diesel": 0.17, "cng": 0.17},
+          {"max_ex_showroom": null, "petrol": 0.18, "diesel": 0.18, "cng": 0.18}
+        ]
+      },
+      "tamil_nadu": {
+        "label": "Tamil Nadu",
+        "slabs": [
+          {"max_ex_showroom": 1000000, "petrol": 0.10, "diesel": 0.10, "cng": 0.10},
+          {"max_ex_showroom": null, "petrol": 0.15, "diesel": 0.15, "cng": 0.15}
+        ]
+      },
+      "telangana": {
+        "label": "Telangana",
+        "slabs": [
+          {"max_ex_showroom": 1000000, "petrol": 0.12, "diesel": 0.12, "cng": 0.12},
+          {"max_ex_showroom": 2000000, "petrol": 0.14, "diesel": 0.14, "cng": 0.14},
+          {"max_ex_showroom": null, "petrol": 0.18, "diesel": 0.18, "cng": 0.18}
+        ]
+      },
+      "kerala": {
+        "label": "Kerala",
+        "slabs": [
+          {"max_ex_showroom": 500000, "petrol": 0.09, "diesel": 0.09, "cng": 0.09},
+          {"max_ex_showroom": 1500000, "petrol": 0.11, "diesel": 0.11, "cng": 0.11},
+          {"max_ex_showroom": null, "petrol": 0.16, "diesel": 0.16, "cng": 0.16}
+        ]
+      },
+      "west_bengal": {
+        "label": "West Bengal",
+        "slabs": [
+          {"max_ex_showroom": 1000000, "petrol": 0.10, "diesel": 0.10, "cng": 0.10},
+          {"max_ex_showroom": null, "petrol": 0.10, "diesel": 0.10, "cng": 0.10}
+        ]
+      },
+      "gujarat": {
+        "label": "Gujarat",
+        "slabs": [
+          {"max_ex_showroom": null, "petrol": 0.06, "diesel": 0.06, "cng": 0.06}
+        ]
+      },
+      "rajasthan": {
+        "label": "Rajasthan",
+        "slabs": [
+          {"max_ex_showroom": 1000000, "petrol": 0.08, "diesel": 0.10, "cng": 0.08},
+          {"max_ex_showroom": null, "petrol": 0.10, "diesel": 0.12, "cng": 0.10}
+        ]
+      }
+    },
+    "default_road_tax": {
+      "label": "Default (state not listed)",
+      "slabs": [
+        {"max_ex_showroom": 1000000, "petrol": 0.10, "diesel": 0.11, "cng": 0.09},
+        {"max_ex_showroom": null, "petrol": 0.12, "diesel": 0.14, "cng": 0.11}
+      ]
+    },
+    "ev_road_tax_waiver": {
+      "applies": true,
+      "states_full_waiver": ["delhi", "maharashtra", "tamil_nadu", "karnataka", "gujarat", "telangana", "uttar_pradesh"],
+      "default_waiver_pct": 1.0
+    },
+    "registration": {
+      "private_vehicle_fee": 600,
+      "hsrp_plate": 600,
+      "smart_card": 200
+    },
+    "fastag": 500,
+    "handling_logistics": {
+      "typical": 6000,
+      "range": "3000-15000",
+      "notes": "Dealer logistics/handling. Legally contestable but commonly charged."
+    },
+    "tcs_above_10L_pct": 0.01,
+    "notes": "on_road = ex_showroom + road_tax + registration + fastag + first_year_insurance + handling + tcs(if ex_showroom > 1000000). EVs get road tax waiver in listed states."
+  },
+
+  "7_city_to_state": {
+    "description": "City -> state mapping for road-tax lookup. Lowercase keys.",
+    "map": {
+      "delhi": "delhi", "new delhi": "delhi",
+      "noida": "uttar_pradesh", "ghaziabad": "uttar_pradesh", "lucknow": "uttar_pradesh", "kanpur": "uttar_pradesh", "moradabad": "uttar_pradesh",
+      "gurgaon": "haryana", "gurugram": "haryana", "faridabad": "haryana",
+      "mumbai": "maharashtra", "pune": "maharashtra", "nagpur": "maharashtra", "nashik": "maharashtra", "thane": "maharashtra",
+      "bangalore": "karnataka", "bengaluru": "karnataka", "mysore": "karnataka", "mysuru": "karnataka",
+      "chennai": "tamil_nadu", "coimbatore": "tamil_nadu", "madurai": "tamil_nadu",
+      "hyderabad": "telangana",
+      "kochi": "kerala", "cochin": "kerala", "thiruvananthapuram": "kerala", "kozhikode": "kerala",
+      "kolkata": "west_bengal", "howrah": "west_bengal",
+      "ahmedabad": "gujarat", "surat": "gujarat", "vadodara": "gujarat", "rajkot": "gujarat",
+      "jaipur": "rajasthan", "jodhpur": "rajasthan", "udaipur": "rajasthan",
+      "chandigarh": "chandigarh", "indore": "madhya_pradesh", "bhopal": "madhya_pradesh"
+    }
   }
 }

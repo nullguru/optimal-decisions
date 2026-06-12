@@ -37,6 +37,7 @@ from devices import calculate_device_tco, DEVICE_REGISTRY, get_device_class
 from devices.car import CarDeviceProfile
 from store import (
     get_all_devices, get_device, add_device, save_analysis, delete_device,
+    update_device_fields,
 )
 
 app = Flask(__name__)
@@ -93,12 +94,19 @@ def reference_data():
 
     cities = sorted(set(FALLBACK_PRICES["petrol"].keys()) - {"default"})
 
+    from devices.market import get_market
+    states = sorted(
+        get_market("india")._onroad().get("road_tax_by_state", {}).keys()
+    )
+
     return jsonify({
         "brands": brands,
         "segments": segments,
         "cities": [c.title() for c in cities],
         "fuel_types": ["Petrol", "Diesel", "CNG", "EV", "Hybrid"],
         "transmissions": ["Manual", "Automatic"],
+        "states": [s.replace("_", " ").title() for s in states],
+        "markets": ["india"],
     })
 
 
@@ -186,6 +194,78 @@ def api_fuel_price():
     return jsonify({"fuel_type": fuel_type, "city": city, "price": price})
 
 
+# ── API: Car — On-road price & Variant ranking ────────────────────────────────
+
+@app.route("/api/car/onroad-price", methods=["POST"])
+def api_onroad_price():
+    """Build the on-road price for a new car."""
+    from devices.car.onroad import build_on_road_price
+    data = request.json or {}
+    result = build_on_road_price(
+        ex_showroom=float(data.get("ex_showroom", 0)),
+        state=data.get("state", ""),
+        fuel_type=data.get("fuel_type", "petrol"),
+        engine_cc=int(data.get("engine_cc", 1200)),
+        city=data.get("city", ""),
+        market=data.get("market", "india"),
+    )
+    return jsonify(result)
+
+
+@app.route("/api/car/scrappage", methods=["POST"])
+def api_scrappage():
+    """End-of-life / scrappage outlook for a car (the acquisition wedge)."""
+    from devices.car.scrappage import scrappage_outlook
+    data = request.json or {}
+    out = scrappage_outlook(
+        original_price=float(data.get("original_price", data.get("purchase_price", 0))),
+        brand=data.get("brand", ""), model=data.get("model", ""),
+        fuel_type=data.get("fuel_type", "diesel"), city=data.get("city", ""),
+        current_age_years=float(data.get("current_age_years", 0)),
+        current_km=float(data.get("current_km", 0)),
+        num_owners=int(data.get("num_owners", 1)),
+    )
+    return jsonify(out)
+
+
+@app.route("/api/car/variant-rank", methods=["POST"])
+def api_variant_rank():
+    """Rank a model's variants by true cost of ownership."""
+    from devices.car.variants import rank_variants
+    data = request.json or {}
+    variants = data.get("variants", [])
+    if not variants:
+        return jsonify({"error": "variants list is required"}), 400
+    base = {
+        "brand": data.get("brand", ""),
+        "model": data.get("model", ""),
+        "fuel_type": data.get("fuel_type", "petrol"),
+        "city": data.get("city", "delhi"),
+        "engine_cc": int(data.get("engine_cc", 1200)),
+        "monthly_km": float(data.get("monthly_km", 1000)),
+    }
+    result = rank_variants(base, variants,
+                           holding_years=int(data.get("holding_years", 7)),
+                           market=data.get("market", "india"))
+    return jsonify(result)
+
+
+@app.route("/api/market/status")
+def api_market_status():
+    """Reference-cache freshness/counts — no network."""
+    try:
+        from scrapers import cache as cache_mod
+        c = cache_mod.load_cache()
+        return jsonify({
+            "generated_at": c.get("generated_at"),
+            "new_cars": len(c.get("new_cars", {})),
+            "used_listings": len(c.get("used_listings", [])),
+            "source_health": c.get("source_health", {}),
+        })
+    except Exception as e:
+        return jsonify({"error": str(e), "available": False})
+
+
 # ── API: Generic Device Endpoints ────────────────────────────────────────────
 
 @app.route("/api/device/types")
@@ -229,6 +309,9 @@ def _build_device_profile(device_type: str, data: dict):
             insurance_addons=data.get("insurance_addons", ["zero_dep"]),
             original_ex_showroom=float(data.get("original_ex_showroom", 0)),
             current_idv=float(data.get("current_idv", 0)),
+            market=data.get("market", "india"),
+            state=data.get("state", ""),
+            compute_on_road=bool(data.get("compute_on_road", False)),
         )
 
     if device_type == "phone":
@@ -355,6 +438,17 @@ def api_add_device():
 def api_get_device(device_id):
     """Return a single device (with cached analysis if present)."""
     record = get_device(device_id)
+    if record is None:
+        return jsonify({"error": "Device not found"}), 404
+    return jsonify(record)
+
+
+@app.route("/api/devices/<device_id>", methods=["PATCH"])
+def api_update_device(device_id):
+    """Merge new field values into a stored device (used by live what-if Save)."""
+    data = request.json or {}
+    fields = {k: v for k, v in data.items() if k not in ("device_type", "brand", "model", "id")}
+    record = update_device_fields(device_id, fields)
     if record is None:
         return jsonify({"error": "Device not found"}), 404
     return jsonify(record)

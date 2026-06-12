@@ -27,6 +27,12 @@ DEVICE_REGISTRY = {
             {"key": "city",              "label": "City",                  "type": "text",   "default": "Delhi"},
             {"key": "current_age_years", "label": "Current Age (years)",   "type": "number", "default": 0},
             {"key": "current_km",        "label": "Current KM on odometer","type": "number", "default": 0},
+            {"key": "market",            "label": "Market",                "type": "select", "options": ["india"], "default": "india"},
+            {"key": "state",             "label": "State (optional)",      "type": "text",   "hint": "Auto-derived from city if blank (for road tax)"},
+            {"key": "compute_on_road",   "label": "Compute on-road price",  "type": "checkbox", "default": False,
+             "hint": "For new cars: treat purchase price as ex-showroom and add tax/registration/insurance"},
+            {"key": "original_ex_showroom", "label": "Original Ex-showroom (₹, optional)", "type": "number", "default": 0,
+             "hint": "For used cars — improves depreciation baseline"},
         ],
         "cost_labels": {
             "fuel": "Fuel",

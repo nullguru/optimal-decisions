@@ -90,6 +90,20 @@ def save_analysis(device_id: str, holding_years: int, result: dict) -> bool:
     return False
 
 
+def update_device_fields(device_id: str, fields: dict) -> Optional[dict]:
+    """
+    Merge new values into a device's stored fields. Returns the updated
+    record, or None if not found.
+    """
+    store = load_store()
+    for device in store["devices"]:
+        if device["id"] == device_id:
+            device.setdefault("fields", {}).update(fields)
+            save_store(store)
+            return device
+    return None
+
+
 def delete_device(device_id: str) -> bool:
     """
     Remove device from store.

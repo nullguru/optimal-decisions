@@ -22,6 +22,9 @@ data/*.json
 charts/*.png
 charts/*.svg
 
+# Validation reports (generated)
+validation/reports/
+
 # macOS
 .DS_Store
 **/.DS_Store
