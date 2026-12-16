@@ -38,118 +38,68 @@ Ask the user for their current car details. Be conversational — if they don't 
 
 ### Step 2: Calculate & Present Current Car Analysis
 
-Using the Python helpers in `helpers/`, calculate:
+Run everything through the CLI from the project root (no server needed). It is the same model the dashboard uses.
 
-1. **Current estimated resale value** — using `helpers/depreciation.py`
-2. **Insurance cost projection** — using `helpers/insurance.py`
-3. **Maintenance cost projection** — using `helpers/maintenance.py`
-4. **Fuel cost projection** — using `helpers/fuel.py`
-5. **Complete TCO** — using `helpers/tco.py`
+```bash
+# One-shot, nothing stored:
+.venv/bin/python cli.py tco --type car --brand Hyundai --model Creta \
+  --purchase-price 1200000 --age 3 --fuel petrol --monthly-km 1000 \
+  --city delhi --km 36000 --years 5 --json
 
-Run the analysis by creating and executing a Python script using the virtual env at `.venv/bin/python3`. The script should:
-- Import from helpers modules
-- Create a `CarProfile` from user data
-- Call `calculate_tco()` and `quick_tco_summary()`
-- Generate charts using `generate_all_charts()`
-- Print results
+# Or store it so the user sees it in the dashboard too:
+.venv/bin/python cli.py devices add --type car --brand Hyundai --model Creta \
+  --purchase-price 1200000 --age 3 --fuel petrol --monthly-km 1000 \
+  --city delhi --km 36000 --json
+.venv/bin/python cli.py devices analyse <id> --years 5 --json
+```
 
-Present to the user:
-- Estimated current resale value with factor breakdown
-- TCO summary (text)
-- Optimal hold period (from EUAC analysis)
-- Show the generated charts (read the PNG files to display them)
+If the user doesn't know the odometer, leave out `--km`: it is estimated (age × 12,000 km) and `device.km_estimated` is `true` — tell them the value would be more accurate with the real reading.
+
+Present to the user (field names are from the JSON; see AGENTS.md §5–6):
+- **Worth today:** `device.market_value_now`
+- **Advice:** `decision.verdict` / `decision.reason` / `decision.sell_in_years` — e.g. "Keep it for about 3 more years", "Replace it now"
+- **Why:** `decision.current_cost_per_year` vs `decision.replacement_cost_per_year`, and `decision.yearly_saving_by_keeping`
+- **Useful life:** `device.life_years` and `device.end_of_life_rule` (e.g. NCR diesel 10-year ban)
+- **Best year to sell:** `optimal_hold_year`, with the flat range `optimal_hold_year_band`
+- **Cost of their plan:** `summary.plan_cost` and `summary.plan_cost_per_year`
+- Mention `summary.already_lost` only as context: past depreciation is sunk and does not change the advice.
 
 ### Step 3: Comparison Car
 
 Ask the user:
 > "Would you like to compare with a specific car you're considering, or should I suggest alternatives in a similar segment/budget?"
 
-If they want suggestions, suggest 2-3 cars in the same or adjacent segment based on:
+By default the analysis compares against a new car of the same model. If they want suggestions, suggest 2-3 cars in the same or adjacent segment based on:
 - Similar or slightly higher price bracket
 - Popular models with good resale value
 - Same fuel type preference (or suggest better alternatives)
 
-If they specify a car, gather the same details (search web for price, engine CC, mileage if not known).
+If they specify a car, gather the same details (search the web for price and mileage if not known).
 
 ### Step 4: Switch Analysis & Recommendation
 
-Run the comparison analysis:
-- `optimal_sell_year()` — when to switch
-- `side_by_side_comparison()` — year-by-year TCO comparison
-- `break_even_analysis()` — when does switching pay off
-- Generate comparison charts
+Store both cars, then compare (current car first):
 
-Present:
-- Clear recommendation: SELL NOW / HOLD FOR X MORE YEARS / KEEP
-- The optimal switch year and why
-- Break-even timeline
-- Show comparison dashboard chart
-- Show switch analysis chart
+```bash
+.venv/bin/python cli.py devices add --type car --brand Tata --model Nexon \
+  --purchase-price 1100000 --age 0 --fuel petrol --city delhi --json
+.venv/bin/python cli.py compare <current_id> <candidate_id> --json
+```
+
+Use `decision` from the result: `sell_in_years` is when switching starts to pay off (`0` = switch now). The dashboard's Compare & Switch page shows the same thing as a chart — suggest the user open it (`.venv/bin/python dashboard/app.py`, then http://localhost:5050).
 
 ### Step 5: Summary
 
 Provide a concise final recommendation with:
-- Action: Sell or Hold
-- If sell: estimated resale value, best time, recommended replacement
-- If hold: how many more years, what to watch for (maintenance cliff, regulatory cliff, new model launch)
-- Key numbers: current EUAC, projected EUAC if held longer, new car EUAC
+- Action: Sell now / Keep for X more years / Keep to the end of its useful life
+- If sell: estimated resale value and recommended replacement
+- If keep: how many more years, and what to watch for (end-of-life ban, rising maintenance, new model launch)
+- Key numbers: cost per year of keeping vs. the replacement
 
 ## Technical Notes
 
-- Always run Python scripts using `.venv/bin/python3` (virtual env with matplotlib installed)
-- Charts are saved to `charts/` directory — read the PNG files to show them to the user
-- When running scripts, add the project root to sys.path: `sys.path.insert(0, '/Users/msaadr/Developer/Private/decisions')`
+- Run commands from the project root with `.venv/bin/python` (set up with `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`).
+- Costs per year are in today's money (3.5% real discount rate); fuel inflation only shows in cash totals.
 - For web searches about car prices, use queries like: "{brand} {model} {variant} ex-showroom price {year} India"
-- For mileage data, search: "{brand} {model} ARAI mileage kmpl"
-- The helpers are in `/Users/msaadr/Developer/Private/decisions/helpers/`
-- Fuel prices are hardcoded (April 2026) as fallback — for live prices, search the web
-
-## Example Script Template
-
-```python
-import sys
-sys.path.insert(0, '/Users/msaadr/Developer/Private/decisions')
-
-from helpers.tco import CarProfile, calculate_tco, quick_tco_summary
-from helpers.depreciation import calculate_resale_value
-from helpers.visualizations import generate_all_charts
-from helpers.comparison import optimal_sell_year, break_even_analysis
-import json
-
-# Current car
-current = CarProfile(
-    purchase_price=1200000,
-    brand="Hyundai",
-    model="Creta",
-    fuel_type="petrol",
-    engine_cc=1497,
-    segment="compact_suv",
-    transmission="manual",
-    mileage_kmpl=14,
-    monthly_km=1000,
-    city="delhi",
-    registration_city="delhi",
-    num_owners=1,
-    current_age_years=3,
-    current_km=36000,
-)
-
-# Print TCO summary
-print(quick_tco_summary(current, years=5))
-
-# Get resale estimate
-rv = calculate_resale_value(
-    current.purchase_price, current.current_age_years,
-    current.current_km, current.brand, current.model,
-    current.fuel_type, current.num_owners,
-    current.registration_city, current.bs_norm,
-)
-print(f"\nCurrent Resale Estimate: Rs {rv['estimated_resale_value']:,}")
-print(f"Retention: {rv['retention_pct']}%")
-print(f"Factors: {json.dumps(rv['factors'], indent=2)}")
-
-# Generate charts
-charts = generate_all_charts(current, new_car=None, max_years=10, output_dir='charts')
-for name, path in charts.items():
-    print(f"Chart: {path}")
-```
+- For mileage data, search: "{brand} {model} ARAI mileage kmpl" — the CLI has no mileage flag, so set it in the dashboard (Add device → More details) if it differs a lot from the default.
+- Fuel prices are hardcoded (April 2026) as fallback — for live prices, search the web.

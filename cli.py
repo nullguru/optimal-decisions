@@ -23,8 +23,8 @@ from dashboard.store import (
     get_all_devices, get_device, add_device, delete_device, save_analysis
 )
 from devices.base import calculate_device_tco
-from devices.car.profile import CarDeviceProfile
-from devices.phone.profile import PhoneDeviceProfile
+from devices.decision import keep_or_replace
+from devices.factory import build_profile
 
 
 # ---------------------------------------------------------------------------
@@ -41,54 +41,44 @@ def _fmt_currency(n: float) -> str:
     return f"₹{n:,.0f}"
 
 
-def _build_car_profile(fields: dict) -> CarDeviceProfile:
-    return CarDeviceProfile(
-        purchase_price=fields["purchase_price"],
-        brand=fields["brand"],
-        model=fields.get("model", ""),
-        variant=fields.get("variant", ""),
-        fuel_type=fields.get("fuel_type", "petrol"),
-        engine_cc=fields.get("engine_cc", 1200),
-        segment=fields.get("segment", ""),
-        transmission=fields.get("transmission", "manual"),
-        mileage_kmpl=fields.get("mileage_kmpl", 15.0),
-        monthly_km=fields.get("monthly_km", 1000.0),
-        city=fields.get("city", "delhi"),
-        registration_city=fields.get("registration_city", ""),
-        bs_norm=fields.get("bs_norm", "BS6"),
-        num_owners=fields.get("num_owners", 1),
-        current_age_years=fields.get("current_age_years", 0.0),
-        current_km=fields.get("current_km", 0.0),
-        service_history=fields.get("service_history", "authorized"),
-        has_extended_warranty=fields.get("has_extended_warranty", False),
-        insurance_addons=fields.get("insurance_addons"),
-        original_ex_showroom=fields.get("original_ex_showroom", 0.0),
-        current_idv=fields.get("current_idv", 0.0),
-        market=fields.get("market", "india"),
-        state=fields.get("state", ""),
-        compute_on_road=fields.get("compute_on_road", False),
-    )
-
-
-def _build_phone_profile(fields: dict) -> PhoneDeviceProfile:
-    return PhoneDeviceProfile(
-        purchase_price=fields["purchase_price"],
-        brand=fields["brand"],
-        model=fields.get("model", ""),
-        current_age_years=fields.get("current_age_years", 0.0),
-        monthly_plan=fields.get("monthly_plan", 0.0),
-        accessories_per_year=fields.get("accessories_per_year", 1500.0),
-    )
-
-
 def _build_profile(device_type: str, fields: dict):
-    if device_type == "car":
-        return _build_car_profile(fields)
-    elif device_type == "phone":
-        return _build_phone_profile(fields)
-    else:
-        click.echo(f"Error: unknown device type '{device_type}'.", err=True)
+    try:
+        return build_profile(device_type, fields)
+    except ValueError as e:
+        click.echo(f"Error: {e}", err=True)
         sys.exit(1)
+
+
+def _analyse(profile, years: int) -> dict:
+    """TCO curve plus the keep-or-replace answer for owned devices."""
+    result = calculate_device_tco(profile, holding_years=years)
+    result["decision"] = keep_or_replace(profile) if profile.is_owned else None
+    return result
+
+
+def _decision_text(result: dict) -> str:
+    """One plain-English line answering 'what should I do?'."""
+    d = result.get("decision")
+    dev = result["device"]
+    if d:
+        rep = d["replacement"]["label"]
+        if d["reason"] == "end_of_life":
+            return f"Replace it now: it's past its end of life ({dev.get('end_of_life_rule') or 'end of life'})."
+        if d["verdict"] == "replace_now":
+            return (f"Replace it now: {rep} would cost {_fmt_currency(d['replacement_cost_per_year'])}/yr, "
+                    f"less than keeping this one ({_fmt_currency(d['current_cost_per_year'])}/yr).")
+        if d["sell_in_years"] is not None:
+            return (f"Keep it for about {d['sell_in_years']} more year(s), then replace it. "
+                    f"Keeping costs {_fmt_currency(d['current_cost_per_year'])}/yr vs "
+                    f"{_fmt_currency(d['replacement_cost_per_year'])}/yr for {rep}.")
+        return (f"Keep it until the end of its life ({d['life_years']} more year(s)): "
+                f"{_fmt_currency(d['current_cost_per_year'])}/yr vs "
+                f"{_fmt_currency(d['replacement_cost_per_year'])}/yr for {rep}.")
+    band = result.get("optimal_hold_year_band") or {}
+    lo, hi = band.get("low"), band.get("high")
+    rng = f" (anywhere in years {lo}-{hi} costs within 5%)" if lo and hi and lo != hi else ""
+    return (f"Cheapest to keep it {result['optimal_hold_year']} years and then sell{rng}: "
+            f"about {_fmt_currency(result['optimal_euac'])}/yr.")
 
 
 def _print_analysis(result: dict):
@@ -98,15 +88,24 @@ def _print_analysis(result: dict):
     click.echo(f"  Purchase price : {_fmt_currency(dev['purchase_price'])}")
     click.echo(f"  Current age    : {dev['current_age_years']} years")
     click.echo(f"  Market value   : {_fmt_currency(dev['market_value_now'])}")
+    if dev.get("current_km") is not None and dev.get("current_age_years"):
+        est = " (estimated: pass --km for accuracy)" if dev.get("km_estimated") else ""
+        click.echo(f"  Odometer       : {dev['current_km']:,} km{est}")
+    if dev.get("end_of_life_rule"):
+        click.echo(f"  Useful life    : {dev['life_years']} more year(s) ({dev['end_of_life_rule']})")
     click.echo(f"{'='*60}")
-    click.echo(f"\n  Optimal hold year : Year {result['optimal_hold_year']}")
+    click.echo(f"\n  ▶ {_decision_text(result)}")
+    click.echo(f"\n  Cheapest hold   : {result['optimal_hold_year']} year(s) from now")
     hold_band = result.get("optimal_hold_year_band")
     if hold_band:
-        click.echo(f"  Sweet-spot range  : Year {hold_band['low']}–{hold_band['high']}")
-    click.echo(f"  Optimal EUAC      : {_fmt_currency(result['optimal_euac'])}/yr")
+        click.echo(f"  Sweet-spot range: years {hold_band['low']}–{hold_band['high']}")
+    click.echo(f"  Cost per year   : {_fmt_currency(result['optimal_euac'])}/yr (today's ₹)")
     opt_band = result.get("optimal_euac_band")
     if opt_band:
-        click.echo(f"  EUAC range (±)    : {_fmt_currency(opt_band['low'])} – {_fmt_currency(opt_band['high'])}/yr")
+        click.echo(f"  Range           : {_fmt_currency(opt_band['low'])} – {_fmt_currency(opt_band['high'])}/yr")
+    s_ = result.get("summary", {})
+    if s_.get("already_lost"):
+        click.echo(f"  Already lost    : {_fmt_currency(s_['already_lost'])} (sunk, not counted above)")
 
     if dev.get("on_road_breakdown"):
         click.echo(f"\n  On-road price build-up:")
@@ -116,7 +115,7 @@ def _print_analysis(result: dict):
     click.echo()
     has_band = bool(result["year_by_year"]) and "euac_band" in result["year_by_year"][0]
     if has_band:
-        click.echo(f"  {'Year':<6} {'Resale':>12} {'Op Cost':>10} {'EUAC':>12} {'EUAC range':>24}")
+        click.echo(f"  {'Year':<6} {'Resale':>12} {'Op Cost':>10} {'Cost/yr':>12} {'Cost/yr range':>24}")
         click.echo(f"  {'-'*68}")
         for row in result["year_by_year"]:
             marker = " ◀" if row["year"] == result["optimal_hold_year"] else ""
@@ -128,7 +127,7 @@ def _print_analysis(result: dict):
                 f"{_fmt_currency(row['euac']):>12} {rng:>24}{marker}"
             )
     else:
-        click.echo(f"  {'Year':<6} {'Resale':>12} {'Op Cost':>10} {'EUAC':>12}")
+        click.echo(f"  {'Year':<6} {'Resale':>12} {'Op Cost':>10} {'Cost/yr':>12}")
         click.echo(f"  {'-'*44}")
         for row in result["year_by_year"]:
             marker = " ◀" if row["year"] == result["optimal_hold_year"] else ""
@@ -137,6 +136,8 @@ def _print_analysis(result: dict):
                 f"{_fmt_currency(row['annual_operating_cost']):>10} "
                 f"{_fmt_currency(row['euac']):>12}{marker}"
             )
+    click.echo("\n  Year N = sell N years from now. Op cost = cash (fuel rises 7%/yr);")
+    click.echo("  Cost/yr = average cost per year in today's rupees if you sell then.")
     click.echo()
 
 
@@ -238,15 +239,19 @@ def devices_analyse(device_id, years, as_json):
     fields["brand"] = record["brand"]
     fields["model"] = record["model"]
     profile = _build_profile(record["device_type"], fields)
-    result = calculate_device_tco(profile, holding_years=years)
+    result = _analyse(profile, years)
 
     save_analysis(device_id, years, result)
 
     if as_json:
         _dump_json({
             "device": record,
+            "decision": result["decision"],
             "optimal_hold_year": result["optimal_hold_year"],
+            "optimal_hold_year_band": result["optimal_hold_year_band"],
             "optimal_euac": result["optimal_euac"],
+            "optimal_at_limit": result["optimal_at_limit"],
+            "summary": result["summary"],
             "year_by_year": result["year_by_year"],
             "euac": result["euac"],
         })
@@ -264,12 +269,13 @@ def devices_analyse(device_id, years, as_json):
 @click.option("--fuel", type=click.Choice(["petrol", "diesel", "cng", "ev", "hybrid"]), default=None)
 @click.option("--monthly-km", type=float, default=None)
 @click.option("--city", default=None)
+@click.option("--km", "current_km", type=float, default=None, help="Odometer reading (km). Estimated from age if omitted.")
 # Phone-specific
 @click.option("--monthly-plan", type=float, default=None)
 @click.option("--accessories", type=float, default=None, help="Annual accessories spend (₹).")
 @click.option("--json", "as_json", is_flag=True, help="Output raw JSON.")
 def devices_add(device_type, brand, model_name, purchase_price, age,
-                fuel, monthly_km, city, monthly_plan, accessories, as_json):
+                fuel, monthly_km, city, current_km, monthly_plan, accessories, as_json):
     """Add a new device. Supports both interactive prompts and flags."""
     is_tty = sys.stdin.isatty()
 
@@ -289,12 +295,21 @@ def devices_add(device_type, brand, model_name, purchase_price, age,
     purchase_price = require(purchase_price, "purchase-price", input_type=float)
     age = age if age is not None else (click.prompt("Current age (years)", default=0.0, type=float) if is_tty else 0.0)
 
+    if purchase_price <= 0:
+        click.echo("Error: --purchase-price must be greater than 0.", err=True)
+        sys.exit(1)
+    if age < 0:
+        click.echo("Error: --age can't be negative.", err=True)
+        sys.exit(1)
+
     fields = {
         "purchase_price": purchase_price,
         "current_age_years": age,
     }
 
     if device_type == "car":
+        if current_km is not None:
+            fields["current_km"] = current_km
         fields["fuel_type"] = require(fuel, "fuel", choices=["petrol", "diesel", "cng", "ev", "hybrid"])
         fields["monthly_km"] = monthly_km if monthly_km is not None else (
             click.prompt("Monthly KM", default=1000.0, type=float) if is_tty else 1000.0
@@ -333,12 +348,13 @@ def devices_add(device_type, brand, model_name, purchase_price, age,
 @click.option("--fuel", type=click.Choice(["petrol", "diesel", "cng", "ev", "hybrid"]), default="petrol")
 @click.option("--monthly-km", type=float, default=1000.0)
 @click.option("--city", default="delhi")
+@click.option("--km", "current_km", type=float, default=0.0, help="Odometer reading (km). Estimated from age if omitted.")
 # Phone
 @click.option("--monthly-plan", type=float, default=0.0)
 @click.option("--accessories", type=float, default=1500.0)
 @click.option("--json", "as_json", is_flag=True, help="Output raw JSON.")
 def tco_oneshot(device_type, brand, model_name, purchase_price, age, years,
-                fuel, monthly_km, city, monthly_plan, accessories, as_json):
+                fuel, monthly_km, city, current_km, monthly_plan, accessories, as_json):
     """Run a one-shot TCO calculation — no storage."""
     fields = {
         "purchase_price": purchase_price,
@@ -348,11 +364,12 @@ def tco_oneshot(device_type, brand, model_name, purchase_price, age, years,
         "fuel_type": fuel,
         "monthly_km": monthly_km,
         "city": city,
+        "current_km": current_km,
         "monthly_plan": monthly_plan,
         "accessories_per_year": accessories,
     }
     profile = _build_profile(device_type, fields)
-    result = calculate_device_tco(profile, holding_years=years)
+    result = _analyse(profile, years)
 
     if as_json:
         _dump_json(result)
@@ -376,22 +393,33 @@ def compare(id1, id2, years, as_json):
         click.echo(f"Error: device(s) not found: {missing}", err=True)
         sys.exit(2)
 
-    results = []
+    if r1["device_type"] != r2["device_type"]:
+        click.echo(f"Error: can't compare a {r1['device_type']} with a {r2['device_type']}.", err=True)
+        sys.exit(1)
+
+    profiles, results = [], []
     for rec in [r1, r2]:
         fields = dict(rec.get("fields", {}))
         fields["brand"] = rec["brand"]
         fields["model"] = rec["model"]
         profile = _build_profile(rec["device_type"], fields)
-        tco = calculate_device_tco(profile, holding_years=years)
-        results.append(tco)
+        profiles.append(profile)
+        results.append(calculate_device_tco(profile, holding_years=years))
 
     tco1, tco2 = results
+    # A owned: "keep A or switch to B?". Otherwise: which is cheaper per year to own.
+    decision = keep_or_replace(profiles[0], profiles[1]) if profiles[0].is_owned else None
+    if decision:
+        winner_id = id2 if decision["verdict"] == "replace_now" else id1
+    else:
+        winner_id = id1 if tco1["optimal_euac"] <= tco2["optimal_euac"] else id2
 
     if as_json:
         _dump_json({
             "device_a": {"id": id1, **tco1},
             "device_b": {"id": id2, **tco2},
-            "recommendation": id1 if tco1["optimal_euac"] <= tco2["optimal_euac"] else id2,
+            "decision": decision,
+            "recommendation": winner_id,
         })
         return
 
@@ -406,12 +434,20 @@ def compare(id1, id2, years, as_json):
     click.echo(f"  {'-'*56}")
     click.echo(f"  {'Purchase price':<30} {_fmt_currency(dev1['purchase_price']):>12} {_fmt_currency(dev2['purchase_price']):>12}")
     click.echo(f"  {'Market value now':<30} {_fmt_currency(dev1['market_value_now']):>12} {_fmt_currency(dev2['market_value_now']):>12}")
-    click.echo(f"  {'Optimal hold year':<30} {tco1['optimal_hold_year']:>12} {tco2['optimal_hold_year']:>12}")
-    click.echo(f"  {'Optimal EUAC':<30} {_fmt_currency(tco1['optimal_euac']):>12} {_fmt_currency(tco2['optimal_euac']):>12}")
+    click.echo(f"  {'Cheapest hold (years)':<30} {tco1['optimal_hold_year']:>12} {tco2['optimal_hold_year']:>12}")
+    click.echo(f"  {'Cost per year (today ₹)':<30} {_fmt_currency(tco1['optimal_euac']):>12} {_fmt_currency(tco2['optimal_euac']):>12}")
     click.echo()
 
-    winner = "A" if tco1["optimal_euac"] <= tco2["optimal_euac"] else "B"
-    click.echo(f"  Recommendation: Device {winner} has a lower annual ownership cost.")
+    if decision:
+        if decision["verdict"] == "replace_now":
+            click.echo("  Recommendation: switch from A to B now: B costs less per year.")
+        elif decision["sell_in_years"] is not None:
+            click.echo(f"  Recommendation: keep A for about {decision['sell_in_years']} more year(s), then switch to B.")
+        else:
+            click.echo("  Recommendation: keep A: switching to B doesn't pay off during A's life.")
+    else:
+        winner = "A" if winner_id == id1 else "B"
+        click.echo(f"  Recommendation: Device {winner} has a lower cost per year to own.")
     click.echo()
 
 

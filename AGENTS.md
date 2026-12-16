@@ -5,7 +5,7 @@ Agent interface contract. Read this before using the CLI or API.
 
 ## 1. Purpose
 
-This tool calculates the Total Cost of Ownership (TCO) for physical devices (currently cars and smartphones) in the Indian market. It computes depreciation, operating costs, and the optimal year to sell/replace a device using Equivalent Uniform Annual Cost (EUAC). Devices are stored in a local JSON file and can be managed via a CLI or a Flask HTTP API.
+This tool calculates the Total Cost of Ownership (TCO) for physical devices (currently cars and smartphones) in the Indian market. It computes depreciation, operating costs, the cheapest year to sell (Equivalent Uniform Annual Cost, EUAC), and a **keep-or-replace verdict** for devices you already own. Devices are stored in a local JSON file and can be managed via a CLI or a Flask HTTP API.
 
 ---
 
@@ -87,7 +87,9 @@ Add a device. Supports flags (for agents) and interactive prompts (for humans in
   [--json]
 ```
 
-**Car flags:** `--type car`, `--brand`, `--model`, `--purchase-price`, `--age`, `--fuel petrol|diesel|cng|ev|hybrid`, `--monthly-km`, `--city`
+**Car flags:** `--type car`, `--brand`, `--model`, `--purchase-price`, `--age`, `--fuel petrol|diesel|cng|ev|hybrid`, `--monthly-km`, `--city`, `--km` (odometer; if omitted it is estimated as age × 12,000 km and flagged `km_estimated`)
+
+Validation: `--purchase-price` must be > 0 and `--age` ≥ 0 (exit code 1 otherwise).
 
 **Phone flags:** `--type phone`, `--brand`, `--model`, `--purchase-price`, `--age`, `--monthly-plan` (carrier cost/mo), `--accessories` (annual spend ₹)
 
@@ -117,29 +119,22 @@ Run TCO calculation, cache result on the record, and print it.
 .venv/bin/python cli.py devices analyse <device_id> [--years 7] [--json]
 ```
 
-JSON output:
+JSON output (abridged — the full AnalysisResult is in §5):
 ```json
 {
   "device": {"id": "...", "device_type": "car", ...},
-  "optimal_hold_year": 5,
-  "optimal_euac": 285000,
-  "year_by_year": [
-    {
-      "year": 1,
-      "age_years": 3.0,
-      "resale_value": 872002,
-      "depreciation_loss": 191585,
-      "annual_operating_cost": 146366,
-      "annual_total_cost": 337951,
-      "cumulative_tco": 474364,
-      "effective_annual_cost": 474364,
-      "euac": 576364,
-      "cost_breakdown": {"fuel": 90979, "insurance": 42787, "maintenance": 12600}
-    }
-  ],
-  "euac": [576364, 450000, 390000, 375000, 366453, 370000, 366453]
+  "optimal_hold_year": 8,
+  "optimal_euac": 250000,
+  "optimal_hold_year_band": {"low": 6, "high": 13},
+  "optimal_at_limit": false,
+  "summary": {"plan_cost": 1173926, "plan_cost_per_year": 250016, "already_lost": 275142, ...},
+  "decision": {"verdict": "keep", "reason": "cheaper_to_keep", "sell_in_years": 10, ...},
+  "year_by_year": [...],
+  "euac": [...]
 }
 ```
+
+`--years` is *your plan* (used for `summary.plan_cost`). The best year is always searched over the device's whole useful life, so `optimal_hold_year` does not depend on `--years`.
 
 ### 3.6 `tco` (one-shot, no storage)
 Compute TCO from flags without storing anything.
@@ -179,9 +174,12 @@ JSON output:
 {
   "device_a": {"id": "<id1>", "optimal_hold_year": 5, "optimal_euac": 285000, ...},
   "device_b": {"id": "<id2>", "optimal_hold_year": 4, "optimal_euac": 310000, ...},
-  "recommendation": "<id1>"
+  "recommendation": "<id1>",
+  "decision": { "<Decision: keep <id1> or switch to <id2>>" }
 }
 ```
+
+`<id1>` is the device you own; `<id2>` is what you might switch to. Both must be the same type (car vs car, phone vs phone) — mixed types exit with code 1.
 
 ---
 
@@ -200,8 +198,14 @@ Start the server first:
 | `GET` | `/api/devices` | List all device records |
 | `POST` | `/api/devices` | Add a device |
 | `DELETE` | `/api/devices/<id>` | Delete a device |
-| `POST` | `/api/devices/<id>/analyse` | Run TCO analysis |
-| `GET` | `/api/devices/<id>/comparison` | Compare with another device (query param `?compare_id=<id2>`) |
+| `GET` | `/api/devices/<id>` | Get one device record |
+| `PATCH` | `/api/devices/<id>` | Update `fields` of a stored device |
+| `POST` | `/api/devices/<id>/analyse` | Run TCO analysis (+ `decision` for owned devices) |
+| `POST` | `/api/device/tco` | One-shot analysis from a body (no storage) |
+| `POST` | `/api/device/compare` | Keep-or-switch between two devices |
+| `GET` | `/api/device/types` | Field schema for the add form |
+
+`POST /api/devices` validates input and returns `400 {"error": "..."}` for: missing brand/model, price ≤ 0, age outside 0–40, negative km.
 
 **POST /api/devices** request body (car):
 ```json
@@ -221,8 +225,11 @@ Start the server first:
 
 **POST /api/devices/<id>/analyse** request body:
 ```json
-{"holding_years": 7}
+{"holding_years": 7, "replacement_id": "<optional id of a stored device to compare against>"}
 ```
+Without `replacement_id` the device is compared with a new one of the same model.
+
+Server settings come from environment variables: `PORT` (default 5050), `HOST` (default 127.0.0.1), `FLASK_DEBUG=1` to enable debug mode (off by default).
 
 ---
 
@@ -265,7 +272,15 @@ When analysis has been run, `analysis_cache` is:
     "model": "Creta",
     "purchase_price": 1200000,
     "current_age_years": 2.0,
-    "market_value_now": 1063587
+    "market_value_now": 924858,
+    "starting_value": 924858,
+    "is_owned": true,
+    "life_years": 13,
+    "end_of_life_age": 15.0,
+    "past_end_of_life": false,
+    "end_of_life_rule": "NCR petrol/CNG 15-year ban",
+    "current_km": 24000,
+    "km_estimated": true
   },
   "year_by_year": [
     {
@@ -290,32 +305,61 @@ When analysis has been run, `analysis_cache` is:
   "euac": [576364, 450000, 400000],
   "optimal_hold_year": 3,
   "optimal_euac": 400000,
+  "optimal_hold_year_band": {"low": 2, "high": 5},
+  "optimal_at_limit": false,
+  "plan_exceeds_life": false,
+  "holding_years": 7,
+  "analysis_years": 13,
+  "basis": "...",
   "summary": {
+    "holding_years": 7,
+    "plan_cost": 1173926,
+    "plan_cost_per_year": 250016,
     "total_operating": 450000,
     "total_depreciation": 450000,
     "final_resale_value": 750000,
-    "purchase_advantage": -136413
+    "already_lost": 275142,
+    "purchase_advantage": -275142
+  },
+  "decision": {
+    "verdict": "keep | replace_now",
+    "reason": "cheaper_to_keep | keep_to_end_of_life | cheaper_to_replace | end_of_life",
+    "sell_in_years": 10,
+    "life_years": 13,
+    "current_cost_per_year": 232773,
+    "replacement_cost_per_year": 269145,
+    "replacement_best_hold": 12,
+    "yearly_saving_by_keeping": 36372,
+    "next_year_cost": 288429,
+    "keep_from_year": [{"year": 0, "cost_per_year": 232773}, ...],
+    "replacement": {"label": "a new Hyundai Creta", "price": 1400925, "is_new": true, "is_default": true, ...}
   }
 }
+
+`year_by_year` runs to `analysis_years` = max(your plan, remaining useful life). `decision` is present only for devices you already own (age > 0).
 ```
 
 ---
 
 ## 6. Interpreting Results
 
-**EUAC (Equivalent Uniform Annual Cost):** The NPV-adjusted cost you would pay each year if you owned the device for exactly N years. Lower is better. Use this to compare devices with different holding periods.
+**EUAC / cost per year:** What owning the device costs per year if you sell after N years, in today's money (real discount rate 3.5%). Lower is better. For a device you already own, the starting point is what it is worth today, not what you paid: money already lost (`summary.already_lost`) is sunk and does not affect the advice.
 
-**optimal_hold_year:** The year N at which EUAC is minimised — the sweet spot where you get the best value per year. Selling earlier or later than this year costs more per year on average.
+**optimal_hold_year:** The N with the lowest cost per year, searched over the device's whole useful life. `optimal_hold_year_band` is the range within 5% of that minimum — the cost curve is usually flat there, so any year in the band is fine.
+
+**Useful life:** A car's ends at its registration limit (NCR: diesel 10 years, petrol/CNG 15; otherwise 20). A phone's ends when software updates stop (by tier: iPhone 7 years, premium Android 6, mid 4, budget 3). Resale value drops as updates run out.
+
+**decision:** Keep-or-replace. The current device's cost per year if kept from now (`keep_from_year`) is compared with the best cost per year of the replacement (default: the same model, new). `sell_in_years` is the first year keeping becomes dearer than replacing; `0` means replace now. Past end of life always means replace now.
+
+**Fuel:** Cash figures (`year_by_year`, `cumulative_tco`) include 7% a year fuel inflation. Cost per year and the decision use today's prices so inflation does not bias the answer.
 
 **cost_breakdown:** Device-specific cost components for each year:
 - Car: `fuel`, `insurance`, `maintenance`
 - Phone: `screen_repair_expected`, `battery_replacement`, `plan`, `accessories`
 
-**cumulative_tco:** Total money spent (purchase minus current resale + all operating costs) if you sold on the last day of year N. This is the actual cash outflow, not NPV-adjusted.
+**cumulative_tco:** Cash out (starting value minus resale, plus operating costs) if you sold at the end of year N. Not discounted.
 
-**effective_annual_cost:** `cumulative_tco / years` — a simple average, not NPV-adjusted. EUAC is more accurate for comparison.
-
-**purchase_advantage:** How much the current resale value exceeds (or is below) the original purchase price. Negative means depreciation has occurred.
+**effective_annual_cost:** `cumulative_tco / years` — a simple average, not discounted.
 
 ---
 
@@ -359,19 +403,19 @@ The `analysis_cache.result` field in the record contains the full AnalysisResult
 Indian market model. Key inputs: `purchase_price`, `fuel_type`, `monthly_km`, `city`, `current_age_years`.
 
 - **Depreciation:** Tiered by brand/segment with city multipliers. Accounts for age, km, number of owners, service history.
-- **Fuel:** City-specific prices with 7% annual inflation. Covers petrol, diesel, CNG, EV (electricity), hybrid.
+- **Fuel:** City-specific prices; 7% annual inflation in cash figures only (decisions use today's prices). Covers petrol, diesel, CNG, EV (electricity), hybrid.
 - **Insurance:** IRDAI-based IDV depreciation tables. Covers own-damage + third-party. Optional zero-dep add-on included by default.
 - **Maintenance:** Bathtub-curve model by segment (hatchback / sedan / suv / luxury). Includes scheduled service + expected repairs.
 
 ### Phone (`device_type: "phone"`)
-Four depreciation tiers based on Indian resale market:
+Four depreciation tiers based on the Indian resale market. The tier is picked from the **model name** (e.g. Galaxy S24 → premium, Galaxy A15 → budget, Redmi Note → mid), falling back to the brand:
 
-| Tier | Brands |
-|------|--------|
-| `iphone` | Apple |
-| `android_premium` | Samsung Galaxy S/Z, OnePlus, Pixel |
-| `android_mid` | Realme, Xiaomi, Redmi mid-range |
-| `android_budget` | Budget Android devices |
+| Tier | Examples | Software support |
+|------|----------|------------------|
+| `iphone` | Apple iPhone | 7 years |
+| `android_premium` | Galaxy S/Z, Pixel, OnePlus numbered | 6 years |
+| `android_mid` | Galaxy A5x, Redmi Note, Nord, Pixel a | 4 years |
+| `android_budget` | Galaxy A0x/A1x/M, Redmi number series | 3 years |
 
 Operating costs: expected screen repair (probability-weighted by age), battery replacement (year 2-3), carrier plan (optional), accessories.
 
@@ -385,6 +429,8 @@ To add a new device type (e.g., `laptop`):
 
 2. **Register in `devices/registry.py`**: add a `"laptop"` entry to `DEVICE_REGISTRY` with `cls`, `label`, `fields`, and `cost_labels`.
 
-3. **Wire up in `cli.py`**: add an `elif device_type == "laptop":` branch in `_build_profile()` to construct your new `LaptopDeviceProfile` from the fields dict.
+3. **Wire up in `devices/factory.py`**: add a branch to `build_profile()` that constructs your profile from the stored `fields` dict. The CLI and HTTP API both use this one function.
 
-The HTTP API in `dashboard/app.py` reads from the registry automatically and requires no changes for the device list or add endpoints — only the analysis branch may need updating if your field names differ from the defaults.
+4. Optionally override `end_of_life_age()` (useful life) and `default_replacement()` (what "replace" means) so the keep-or-replace decision works for the new type.
+
+The HTTP API reads from the registry automatically, so the add form and device list need no changes.

@@ -4,14 +4,15 @@
 
 ## 1. Project Overview
 
-**decisions** is a device Total Cost of Ownership (TCO) tracker for the Indian market. It answers: "What does owning this car or phone actually cost per year, and when is the best time to sell it?"
+**decisions** is a device Total Cost of Ownership (TCO) tracker for the Indian market. It answers: "What does owning this car or phone actually cost per year, should I keep it or replace it, and when is the best time to sell?"
 
 Key tech:
 - **Flask** — browser UI server (`dashboard/app.py`, port 5050)
 - **Click** — CLI for agentic/headless use (`cli.py`)
 - **Plain JSON storage** — `data/devices.json`, no database
 - **NumPy** — used only by visualisation helpers
-- **Python venv** at `.venv/`
+- **Python venv** at `.venv/` — set up with `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`
+- **pytest** — tests in `tests/`
 
 ---
 
@@ -27,24 +28,28 @@ decisions/
 ├── dashboard/
 │   ├── app.py                 # Flask server — browser UI + REST API
 │   ├── store.py               # JSON storage layer (load/save/CRUD)
-│   └── templates/
-│       └── index.html         # Single-page frontend (vanilla JS + Chart.js)
+│   ├── templates/index.html   # Single-page frontend markup
+│   └── static/                # js/app.js (vanilla JS + Chart.js), css/style.css
 ├── devices/
 │   ├── __init__.py            # Exports CarDeviceProfile, PhoneDeviceProfile
-│   ├── base.py                # DeviceProfile ABC + calculate_device_tco()
-│   ├── registry.py            # DEVICE_REGISTRY dict mapping type → class + metadata
+│   ├── base.py                # DeviceProfile ABC + calculate_device_tco() + euac_series()
+│   ├── decision.py            # keep_or_replace(): the keep/replace verdict
+│   ├── factory.py             # build_profile(): stored fields → profile (used by CLI + API)
+│   ├── registry.py            # DEVICE_REGISTRY dict mapping type → class + form schema
 │   ├── car/
 │   │   ├── profile.py         # CarDeviceProfile — wires car sub-modules together
 │   │   ├── depreciation.py    # Resale value curves by brand/segment/city
 │   │   ├── fuel.py            # City fuel prices + inflation projection
 │   │   ├── insurance.py       # IRDAI IDV tables + add-on premiums
 │   │   ├── maintenance.py     # Bathtub-curve maintenance cost by segment
-│   │   ├── tco.py             # (legacy) standalone car TCO calculator
-│   │   ├── comparison.py      # Compare two CarDeviceProfiles
+│   │   ├── scrappage.py       # NCR age bans, end_of_life(), scrappage outlook
+│   │   ├── tco.py             # (legacy) old car TCO calculator — only /api/tco uses it
+│   │   ├── comparison.py      # (legacy) old comparison — only /api/compare uses it
 │   │   └── visualizations.py  # Matplotlib charts
 │   └── phone/
 │       ├── profile.py         # PhoneDeviceProfile
-│       └── depreciation.py    # Tier tables + repair cost data
+│       └── depreciation.py    # Tier tables, model→tier rules, software support years
+├── tests/                     # pytest suite (engine, car, phone, decision, API)
 ├── charts/                    # Pre-generated PNG charts (static, not updated by CLI)
 └── indian-car-market-data.json # Reference data used by depreciation models
 ```
@@ -57,6 +62,8 @@ decisions/
 .venv/bin/python dashboard/app.py
 # Server starts on http://localhost:5050
 ```
+
+Environment variables: `PORT` (default 5050), `HOST` (default 127.0.0.1; use 0.0.0.0 to reach it from another device), `FLASK_DEBUG=1` for debug mode (off by default).
 
 The Flask server serves the browser UI and REST API. It does NOT need to be running for CLI commands.
 
@@ -72,7 +79,8 @@ The Flask server serves the browser UI and REST API. It does NOT need to be runn
 .venv/bin/python cli.py devices add \
   --type car --brand Hyundai --model Creta \
   --purchase-price 1200000 --age 2 \
-  --fuel petrol --monthly-km 1200 --city delhi
+  --fuel petrol --monthly-km 1200 --city delhi --km 30000
+# (--km is optional; without it the odometer is estimated as age × 12,000 km)
 
 # Add a phone
 .venv/bin/python cli.py devices add \
@@ -138,9 +146,9 @@ Add to `DEVICE_REGISTRY`:
 }
 ```
 
-**Step 3 — Wire up in `cli.py`**
+**Step 3 — Wire up in `devices/factory.py`**
 
-In the `_build_profile()` function, add:
+In `build_profile()`, add a branch (the CLI and the API both call this):
 ```python
 elif device_type == "laptop":
     return LaptopDeviceProfile(
@@ -152,7 +160,7 @@ elif device_type == "laptop":
     )
 ```
 
-The Flask API will automatically pick up the new type from the registry for listing and adding. The analysis endpoint may need a matching branch if your constructor signature differs from car/phone.
+The Flask API picks up the new type from the registry for the add form and listing. To get a keep-or-replace verdict, also override `end_of_life_age()` (useful life in years of age) and `default_replacement()` (usually the same model, new) on the profile.
 
 ---
 
@@ -168,7 +176,14 @@ Agent access. An AI agent or CI script should not need to spin up a web server t
 Extensibility. The generic `calculate_device_tco()` engine in `devices/base.py` works with any device that implements `resale_value()` and `annual_operating_costs()`. Adding a new device type requires zero changes to the engine or the storage layer.
 
 **Why EUAC over simple average cost?**
-EUAC uses net present value to account for the time-value of money (discount rate ~8.5%, Indian FD rate). It gives the true cost per year of ownership for comparison across different holding periods.
+EUAC spreads the cost of owning for N years into an equal yearly amount in today's money, so different holding periods can be compared. It uses a *real* discount rate of 3.5% (`DEFAULT_DISCOUNT_RATE` in `devices/base.py`) because all prices are in today's rupees.
+
+**Rules the engine follows (keep these true when changing the model):**
+- *Sunk cost:* an owned device starts from its market value today, not its purchase price. What was already lost is reported (`summary.already_lost`) but never affects advice.
+- *Horizon-independent:* the best sell year is searched over the device's whole useful life (`life_years()`), not the user's plan, so changing the plan slider never moves the answer.
+- *Useful life:* cars end at the registration limit (NCR diesel 10, NCR petrol/CNG 15, else 20); phones end when software support ends.
+- *Fuel:* 7% inflation appears in cash figures only; costs per year and decisions use today's prices.
+- *Keep or replace* (`devices/decision.py`): keep while the cost of keeping from year s is below the replacement's best cost per year; replace now if past end of life.
 
 ---
 
@@ -183,7 +198,14 @@ EUAC uses net present value to account for the time-value of money (discount rat
 
 ---
 
-## 8. Testing — Smoke Test
+## 8. Testing
+
+```bash
+.venv/bin/python -m pytest -q          # unit + API tests (uses a temp store, never touches data/)
+.venv/bin/python cli.py validate accuracy   # model vs. real listings
+```
+
+### Smoke test
 
 Run these commands in order to verify everything works end-to-end:
 
@@ -215,7 +237,7 @@ ID=$(.venv/bin/python cli.py devices list --json | \
 .venv/bin/python dashboard/app.py
 ```
 
-All steps should complete without Python errors. The `tco --json` commands should return a JSON object with `optimal_hold_year` and `optimal_euac` keys.
+All steps should complete without Python errors. The `tco --json` commands should return a JSON object with `optimal_hold_year`, `optimal_euac` and (for an owned device, `--age` > 0) `decision` keys.
 
 ---
 

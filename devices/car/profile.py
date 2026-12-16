@@ -9,7 +9,8 @@ bathtub curve) lives in devices/car/ — this file just wires them together.
 from typing import Optional
 from ..base import DeviceProfile
 
-from .depreciation import resale_value_over_years
+from .depreciation import resale_value_over_years, estimate_odometer
+from .scrappage import end_of_life
 from .fuel import fuel_cost_projected, get_fuel_price
 from .insurance import insurance_cost_over_years, back_calculate_ex_showroom_from_idv
 from .maintenance import maintenance_cost_over_years, guess_segment
@@ -68,7 +69,9 @@ class CarDeviceProfile(DeviceProfile):
         self.registration_city = registration_city or city
         self.bs_norm = bs_norm
         self.num_owners = num_owners
-        self.current_km = current_km
+        # No odometer reading -> assume the owner's usual driving, not 0 km.
+        self.current_km, self.km_estimated = estimate_odometer(
+            current_age_years, current_km, monthly_km * 12)
         self.service_history = service_history
         self.has_extended_warranty = has_extended_warranty
         self.insurance_addons = insurance_addons or ["zero_dep"]
@@ -111,6 +114,10 @@ class CarDeviceProfile(DeviceProfile):
         self._fuel_cache = []
         self._insurance_cache = []
         self._maintenance_cache = []
+        self._fuel_today_cache = []
+
+    # Fuel price inflation for the cash view (decisions use today's prices).
+    FUEL_INFLATION = 0.07
 
     @property
     def annual_km(self) -> float:
@@ -128,7 +135,11 @@ class CarDeviceProfile(DeviceProfile):
         )
         self._fuel_cache = fuel_cost_projected(
             self.monthly_km, self.mileage_kmpl, self.fuel_type, self.city,
-            inflation_rate=0.07, max_years=n,
+            inflation_rate=self.FUEL_INFLATION, max_years=n,
+        )
+        self._fuel_today_cache = fuel_cost_projected(
+            self.monthly_km, self.mileage_kmpl, self.fuel_type, self.city,
+            inflation_rate=0.0, max_years=n,
         )
         self._insurance_cache = insurance_cost_over_years(
             self.original_ex_showroom, self.engine_cc, self.city, self.fuel_type,
@@ -149,10 +160,43 @@ class CarDeviceProfile(DeviceProfile):
             return self._resale_cache[0]["resale_value"]
         return self._resale_cache[year]["resale_value"]
 
+    def end_of_life_age(self) -> float:
+        """Age at which the car must come off the road where it's registered."""
+        return float(end_of_life(self.fuel_type, self.registration_city)[0])
+
+    @property
+    def end_of_life_rule(self) -> str:
+        return end_of_life(self.fuel_type, self.registration_city)[1]
+
+    def default_replacement(self) -> "CarDeviceProfile":
+        """The same model bought new today, at its on-road price."""
+        new = CarDeviceProfile(
+            purchase_price=self.original_ex_showroom,
+            brand=self.brand, model=self.model, variant=self.variant,
+            fuel_type=self.fuel_type, engine_cc=self.engine_cc, segment=self.segment,
+            transmission=self.transmission, mileage_kmpl=self.mileage_kmpl,
+            monthly_km=self.monthly_km, city=self.city,
+            registration_city=self.registration_city, bs_norm="BS6",
+            num_owners=1, current_age_years=0.0, current_km=0.0,
+            service_history="authorized", has_extended_warranty=self.has_extended_warranty,
+            insurance_addons=list(self.insurance_addons), market=self.market,
+            state=self.state, compute_on_road=True,
+        )
+        new.replacement_label = f"a new {self.display_name}"
+        return new
+
+    def decision_operating_costs(self, year: int) -> dict:
+        """Running costs at today's fuel price (decisions are in today's rupees)."""
+        return self._operating_costs(year, today_prices=True)
+
     def annual_operating_costs(self, year: int) -> dict:
+        return self._operating_costs(year, today_prices=False)
+
+    def _operating_costs(self, year: int, today_prices: bool) -> dict:
         self._ensure_projections(year)
         i = year - 1
-        fuel = self._fuel_cache[i]["annual_cost"]
+        fuel_cache = self._fuel_today_cache if today_prices else self._fuel_cache
+        fuel = fuel_cache[i]["annual_cost"]
         insurance = self._insurance_cache[i]["total_premium"]
         maintenance = self._maintenance_cache[i]["total"]
         return {

@@ -71,18 +71,108 @@ REPAIR_COSTS = {
 }
 
 
-def get_phone_tier(brand: str, model: str) -> str:
-    brand_lower = brand.lower()
-    model_lower = model.lower()
+# ── Tiering by model, not just brand ──────────────────────────────────────
+# Samsung, Xiaomi, Realme etc. sell phones at every price point, so the brand
+# alone is a poor guide. These rules look at the model name first.
+# Each rule: (brand keywords, model regex, tier). First match wins.
+import re
 
-    # Tier detection by brand
-    for tier, data in PHONE_DEPRECIATION_TIERS.items():
-        if any(b in brand_lower for b in data["brands"]):
-            return tier
-    # Apple catch-all (brand field might say "Apple")
-    if "apple" in brand_lower or "iphone" in model_lower:
+_MODEL_TIER_RULES = [
+    # Samsung: S / Z / Note flagships; A5x/A7x mid; A0x/A1x/A2x, M, F budget-ish
+    (("samsung",), r"\b(galaxy\s*)?(s\d{2}|z\s*(fold|flip)|note)", "android_premium"),
+    (("samsung",), r"\b(galaxy\s*)?a[3-9]\d\b", "android_mid"),
+    (("samsung",), r"\b(galaxy\s*)?(a[0-2]\d|m\d{2}|f\d{2})\b", "android_budget"),
+    # Google Pixel: all premium-tier depreciation
+    (("google", "pixel"), r".*", "android_premium"),
+    # OnePlus: Nord is mid-range
+    (("oneplus",), r"\bnord\b", "android_mid"),
+    (("oneplus",), r".*", "android_premium"),
+    # Xiaomi / Redmi / Poco: C/A series budget, "Xiaomi 14"/Ultra premium
+    (("xiaomi", "redmi", "poco"), r"(\b\d{2}c\b|\bredmi\s*a\d|\bc\d{2}\b|\bpoco\s*[cm]\d)", "android_budget"),
+    (("xiaomi",), r"\b(xiaomi\s*)?\d{2}(\s*(pro|ultra))?\b", "android_premium"),
+    # Realme: C and Narzo N budget, GT premium-ish (mid depreciation)
+    (("realme",), r"\b(c\d{2}|narzo\s*n)", "android_budget"),
+    # Vivo / Oppo / iQOO: Y / A series budget, X / Find premium
+    (("vivo",), r"\by\d{2}", "android_budget"),
+    (("vivo",), r"\bx\s*(\d|fold)", "android_premium"),
+    (("oppo",), r"\ba\d{1,2}\b", "android_budget"),
+    (("oppo",), r"\bfind\b", "android_premium"),
+    # Motorola: Edge mid, G/E budget
+    (("motorola", "moto"), r"\b(e\d{1,2}|g\d{1,2})\b", "android_budget"),
+]
+
+_BRAND_DEFAULT_TIER = {
+    "apple": "iphone", "iphone": "iphone",
+    "samsung": "android_mid", "google": "android_premium", "oneplus": "android_premium",
+    "xiaomi": "android_mid", "redmi": "android_mid", "realme": "android_mid",
+    "poco": "android_mid", "motorola": "android_mid", "moto": "android_mid",
+    "nothing": "android_mid", "vivo": "android_mid", "oppo": "android_mid",
+    "iqoo": "android_mid",
+    "itel": "android_budget", "tecno": "android_budget", "lava": "android_budget",
+    "infinix": "android_budget",
+}
+
+
+def get_phone_tier(brand: str, model: str) -> str:
+    brand_lower = (brand or "").lower().strip()
+    model_lower = (model or "").lower().strip()
+
+    if "apple" in brand_lower or "iphone" in brand_lower or "iphone" in model_lower:
         return "iphone"
+
+    for brands, pattern, tier in _MODEL_TIER_RULES:
+        if any(b in brand_lower for b in brands) and re.search(pattern, model_lower):
+            return tier
+
+    for b, tier in _BRAND_DEFAULT_TIER.items():
+        if b in brand_lower:
+            return tier
     return "android_mid"  # safe default
+
+
+# ── Software support ──────────────────────────────────────────────────────
+# Years of OS + security updates from launch. When updates stop, banking and
+# payment apps start dropping support and resale buyers lose interest, so this
+# is the phone's practical end of life. Recent promises: Apple ~6-7 yrs,
+# Samsung Galaxy S / Pixel 8+ 7 yrs, Galaxy A5x 6 yrs, most others 3-4 yrs.
+SUPPORT_YEARS_BY_TIER = {
+    "iphone": 7,
+    "android_premium": 6,
+    "android_mid": 4,
+    "android_budget": 3,
+}
+
+_SUPPORT_OVERRIDES = [
+    # (brand keywords, model regex, years)
+    (("samsung",), r"\b(galaxy\s*)?(s2[4-9]|z\s*(fold|flip)\s*[6-9])", 7),
+    (("samsung",), r"\b(galaxy\s*)?a[5-7][5-9]\b", 6),
+    (("google", "pixel"), r"\b(8|9|10)a?\b", 7),
+    (("google", "pixel"), r"\b[6-7]a?\b", 5),
+]
+
+
+def phone_support_years(brand: str, model: str, tier: str = None) -> int:
+    """Years of software updates from launch for this phone."""
+    brand_lower = (brand or "").lower()
+    model_lower = (model or "").lower()
+    for brands, pattern, years in _SUPPORT_OVERRIDES:
+        if any(b in brand_lower for b in brands) and re.search(pattern, model_lower):
+            return years
+    return SUPPORT_YEARS_BY_TIER[tier or get_phone_tier(brand, model)]
+
+
+def support_resale_factor(years_left: float) -> float:
+    """
+    Resale multiplier as updates run out: buyers pay less for a phone that's
+    about to lose support, and little once it has.
+    """
+    if years_left >= 2:
+        return 1.0
+    if years_left >= 1:
+        return 0.85
+    if years_left > 0:
+        return 0.65
+    return 0.40
 
 
 def retention_at_year(tier: str, year: int, retention_multiplier: float = 1.0) -> float:

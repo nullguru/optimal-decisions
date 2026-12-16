@@ -17,25 +17,27 @@ from typing import Optional
 # Annual depreciation rates by age band: (year_1, year_2_3, year_4_7, year_8_plus)
 # 5-year retention % shown for reference
 
+# "5yr_retention" is informational: the base-curve value left after 5 years
+# from the rates (before km/ownership/model adjustments). Keep it in sync.
 BRAND_TIERS = {
     "excellent": {
         "rates": (0.13, 0.11, 0.075, 0.045),
-        "5yr_retention": 0.62,
+        "5yr_retention": 0.59,
         "brands": ["toyota", "maruti suzuki", "maruti"],
     },
     "good": {
         "rates": (0.19, 0.135, 0.09, 0.055),
-        "5yr_retention": 0.45,
+        "5yr_retention": 0.50,
         "brands": ["hyundai", "honda", "tata", "tata motors", "mahindra"],
     },
     "average": {
         "rates": (0.21, 0.15, 0.11, 0.065),
-        "5yr_retention": 0.41,
+        "5yr_retention": 0.45,
         "brands": ["kia", "mercedes", "mercedes-benz", "mg", "mg motor", "renault", "nissan", "citroen"],
     },
     "poor": {
         "rates": (0.27, 0.165, 0.13, 0.075),
-        "5yr_retention": 0.34,
+        "5yr_retention": 0.39,
         "brands": ["skoda", "volkswagen", "vw", "jeep", "bmw", "audi", "ford", "chevrolet"],
     },
 }
@@ -149,6 +151,24 @@ def base_depreciation_steps(purchase_price: float, age_years: float, brand: str)
         })
 
     return steps
+
+
+# Typical Indian driving, used when the odometer reading isn't known.
+TYPICAL_ANNUAL_KM = 12000
+
+
+def estimate_odometer(age_years: float, current_km: float = 0.0, annual_km: float = None) -> tuple:
+    """
+    (km, is_estimate). A used car with no odometer reading is assumed to have
+    been driven at the owner's usual rate (or the national typical rate),
+    not zero km. Zero would wrongly earn the maximum low-mileage bonus.
+    """
+    if current_km and current_km > 0:
+        return float(current_km), False
+    if age_years <= 0:
+        return 0.0, False
+    rate = annual_km if annual_km and annual_km > 0 else TYPICAL_ANNUAL_KM
+    return float(rate * age_years), True
 
 
 def km_adjustment_factor(age_years: float, km_driven: float) -> float:

@@ -33,8 +33,10 @@ from devices.car.comparison import (
     optimal_sell_year, side_by_side_comparison, break_even_analysis,
     marginal_cost_of_keeping,
 )
-from devices import calculate_device_tco, DEVICE_REGISTRY, get_device_class
-from devices.car import CarDeviceProfile
+from devices import calculate_device_tco, DEVICE_REGISTRY
+from devices.decision import keep_or_replace
+from devices.factory import build_profile
+from devices.car.depreciation import estimate_odometer
 from store import (
     get_all_devices, get_device, add_device, save_analysis, delete_device,
     update_device_fields,
@@ -116,11 +118,14 @@ def reference_data():
 def api_resale():
     data = request.json
     car = _build_car_profile(data)
+    age = float(data.get("current_age_years", 0) or 0)
+    km, km_estimated = estimate_odometer(
+        age, float(data.get("current_km", 0) or 0), float(data.get("monthly_km", 1000) or 1000) * 12)
     # Use original_ex_showroom as the depreciation baseline (handles 2nd owner / IDV back-calc)
     result = calculate_resale_value(
         purchase_price=car.original_ex_showroom,
-        age_years=float(data.get("current_age_years", 0)),
-        km_driven=float(data.get("current_km", 0)),
+        age_years=age,
+        km_driven=km,
         brand=data.get("brand", ""),
         model=data.get("model", ""),
         fuel_type=data.get("fuel_type", "petrol"),
@@ -133,6 +138,8 @@ def api_resale():
         repainted_panels=int(data.get("repainted_panels", 0)),
         flood_damage=data.get("flood_damage", False),
     )
+    result["km_used"] = round(km)
+    result["km_estimated"] = km_estimated
     # Add context about which prices were used
     result["price_context"] = {
         "your_purchase_price": car.purchase_price,
@@ -277,6 +284,8 @@ def api_device_types():
             "icon": entry["icon"],
             "fields": entry["fields"],
             "cost_labels": entry["cost_labels"],
+            "model_placeholder": entry.get("model_placeholder", ""),
+            "brand_suggestions": entry.get("brand_suggestions", []),
         }
         for key, entry in DEVICE_REGISTRY.items()
     })
@@ -284,48 +293,29 @@ def api_device_types():
 
 def _build_device_profile(device_type: str, data: dict):
     """Build any DeviceProfile subclass from a flat request dict."""
-    DeviceCls = get_device_class(device_type)
+    return build_profile(device_type, data)
 
-    if device_type == "car":
-        return CarDeviceProfile(
-            purchase_price=float(data.get("purchase_price", 0)),
-            brand=data.get("brand", ""),
-            model=data.get("model", ""),
-            variant=data.get("variant", ""),
-            fuel_type=data.get("fuel_type", "petrol"),
-            engine_cc=int(data.get("engine_cc", 1200)),
-            segment=data.get("segment", ""),
-            transmission=data.get("transmission", "manual"),
-            mileage_kmpl=float(data.get("mileage_kmpl", 15)),
-            monthly_km=float(data.get("monthly_km", 1000)),
-            city=data.get("city", "delhi"),
-            registration_city=data.get("registration_city", "") or data.get("city", "delhi"),
-            bs_norm=data.get("bs_norm", "BS6"),
-            num_owners=int(data.get("num_owners", 1)),
-            current_age_years=float(data.get("current_age_years", 0)),
-            current_km=float(data.get("current_km", 0)),
-            service_history=data.get("service_history", "authorized"),
-            has_extended_warranty=data.get("has_extended_warranty", False),
-            insurance_addons=data.get("insurance_addons", ["zero_dep"]),
-            original_ex_showroom=float(data.get("original_ex_showroom", 0)),
-            current_idv=float(data.get("current_idv", 0)),
-            market=data.get("market", "india"),
-            state=data.get("state", ""),
-            compute_on_road=bool(data.get("compute_on_road", False)),
-        )
 
-    if device_type == "phone":
-        return DeviceCls(
-            purchase_price=float(data.get("purchase_price", 0)),
-            brand=data.get("brand", ""),
-            model=data.get("model", ""),
-            current_age_years=float(data.get("current_age_years", 0)),
-            monthly_plan=float(data.get("monthly_plan", 0)),
-            accessories_per_year=float(data.get("accessories_per_year", 1500)),
-        )
+def _full_analysis(device, holding_years: int, replacement=None) -> dict:
+    """TCO curve plus the keep-or-replace answer (for owned devices)."""
+    result = calculate_device_tco(device, holding_years=holding_years)
+    result["decision"] = keep_or_replace(device, replacement) if device.is_owned else None
+    return result
 
-    # Fallback: pass all numeric/string fields as kwargs (works for future simple devices)
-    return DeviceCls(**{k: v for k, v in data.items()})
+
+def _replacement_from(data: dict):
+    """Optional replacement device: {"replacement": {...fields...}} or a stored id."""
+    rep = data.get("replacement")
+    rep_id = data.get("replacement_id")
+    if rep_id:
+        record = get_device(rep_id)
+        if record is None:
+            raise ValueError("Replacement device not found")
+        rep = dict(record.get("fields", {}), brand=record["brand"], model=record["model"],
+                   device_type=record["device_type"])
+    if not rep:
+        return None
+    return build_profile(rep.get("device_type", data.get("device_type", "car")), rep)
 
 
 @app.route("/api/device/tco", methods=["POST"])
@@ -342,11 +332,11 @@ def api_device_tco():
 
     try:
         device = _build_device_profile(device_type, data)
-    except (ValueError, KeyError) as e:
+        replacement = _replacement_from(data)
+    except (ValueError, KeyError, TypeError) as e:
         return jsonify({"error": str(e)}), 400
 
-    result = calculate_device_tco(device, holding_years=holding_years)
-    return jsonify(result)
+    return jsonify(_full_analysis(device, holding_years, replacement))
 
 
 @app.route("/api/device/compare", methods=["POST"])
@@ -379,32 +369,27 @@ def api_device_compare():
 
     tco_current = calculate_device_tco(current, holding_years=holding_years)
     tco_replacement = calculate_device_tco(replacement, holding_years=holding_years)
+    decision = keep_or_replace(current, replacement)
 
-    # Find the crossover: first year where replacement's EUAC < current's EUAC
-    crossover_year = None
-    annual_delta = []
-    for i in range(holding_years):
-        delta = tco_replacement["euac"][i] - tco_current["euac"][i]
-        annual_delta.append({"year": i + 1, "euac_delta": round(delta)})
-        if crossover_year is None and delta < 0:
-            crossover_year = i + 1
-
-    # Cost of switching now: sell current at market value, buy replacement
     current_resale_now = tco_current["device"]["market_value_now"]
     switch_cost = replacement.purchase_price - current_resale_now
+
+    if decision["verdict"] == "replace_now":
+        recommendation = "Switch now: the replacement costs less per year than keeping the current device."
+    elif decision["sell_in_years"] is not None:
+        recommendation = (f"Keep the current device for about {decision['sell_in_years']} more year(s), "
+                          f"then switch.")
+    else:
+        recommendation = "Keep the current device for the rest of its useful life: switching doesn't pay off."
 
     return jsonify({
         "current_tco": tco_current,
         "replacement_tco": tco_replacement,
+        "decision": decision,
         "switch_cost_now": round(switch_cost),
         "current_resale_now": current_resale_now,
-        "annual_euac_delta": annual_delta,
-        "crossover_year": crossover_year,
-        "recommendation": (
-            f"Switch in year {crossover_year} — replacement's annualized cost drops below current's."
-            if crossover_year
-            else "Keeping the current device has a lower annualized cost across the full analysis window."
-        ),
+        "crossover_year": decision["sell_in_years"],
+        "recommendation": recommendation,
     })
 
 
@@ -426,12 +411,40 @@ def api_add_device():
     """
     data = request.json or {}
     device_type = data.get("device_type", "car")
-    brand = data.get("brand", "")
-    model = data.get("model", "")
+    brand = str(data.get("brand", "")).strip()
+    model = str(data.get("model", "")).strip()
     # Store everything else in fields
     fields = {k: v for k, v in data.items() if k not in ("device_type", "brand", "model")}
+    error = _validate_device(device_type, brand, model, fields)
+    if error:
+        return jsonify({"error": error}), 400
     record = add_device(device_type, brand, model, fields)
     return jsonify(record), 201
+
+
+def _validate_device(device_type: str, brand: str, model: str, fields: dict):
+    """Return an error message for bad input, or None."""
+    if device_type not in DEVICE_REGISTRY:
+        return f"Unknown device type '{device_type}'."
+    if not brand or not model:
+        return "Brand and model are required."
+    try:
+        price = float(fields.get("purchase_price") or 0)
+        age = float(fields.get("current_age_years") or 0)
+        km = float(fields.get("current_km") or 0)
+    except (TypeError, ValueError):
+        return "Price, age and odometer must be numbers."
+    if price <= 0:
+        return "Enter the price you paid."
+    if age < 0 or age > 40:
+        return "Age must be between 0 and 40 years."
+    if km < 0:
+        return "Odometer can't be negative."
+    try:
+        build_profile(device_type, dict(fields, brand=brand, model=model))
+    except (ValueError, TypeError) as e:
+        return str(e)
+    return None
 
 
 @app.route("/api/devices/<device_id>", methods=["GET"])
@@ -483,13 +496,18 @@ def api_analyse_device(device_id):
 
     try:
         device = _build_device_profile(record["device_type"], profile_data)
-    except (ValueError, KeyError) as e:
+        replacement = _replacement_from(data)
+    except (ValueError, KeyError, TypeError) as e:
         return jsonify({"error": str(e)}), 400
 
-    result = calculate_device_tco(device, holding_years=holding_years)
+    result = _full_analysis(device, holding_years, replacement)
     save_analysis(device_id, holding_years, result)
     return jsonify(result)
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5050)
+    # Debug mode lets anyone who can reach the server run code via the
+    # debugger, so it's opt-in: FLASK_DEBUG=1 python dashboard/app.py
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1",
+            host=os.environ.get("HOST", "127.0.0.1"),
+            port=int(os.environ.get("PORT", 5050)))

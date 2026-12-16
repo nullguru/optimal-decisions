@@ -3,21 +3,43 @@
 
 // ── State ──────────────────────────────────────────────────────────
 let _activeDeviceId = null;
-let _activeFilter = "all";
-let _chart = null;            // single always-visible main chart
-let _deviceTypeFields = null; // cached from /api/device/types
+let _activeDevice = null;
+let _allDevices = [];
+let _chart = null;
+let _deviceTypeFields = null;   // cached /api/device/types
 let _selectedDeviceType = null;
-let _referenceData = null; // cached from /api/reference (brands etc.)
+let _referenceData = null;      // cached /api/reference
+let _lastResult = null;
+let _dirty = false;
 
-// ── Formatting helpers ─────────────────────────────────────────────
-const fmt = (n) =>
-  "₹" + Math.round(n).toLocaleString("en-IN");
+const THIS_YEAR = new Date().getFullYear();
+const yearOf = (n) => THIS_YEAR + Math.round(n);
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+// ── Formatting & safety helpers ────────────────────────────────────
+const fmt = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+
+const fmtL = (n) => {
+  n = Math.round(n || 0);
+  const sign = n < 0 ? "−" : "";
+  const a = Math.abs(n);
+  if (a >= 10000000) return sign + "₹" + (a / 10000000).toFixed(2) + "Cr";
+  if (a >= 100000) return sign + "₹" + (a / 100000).toFixed(2) + "L";
+  if (a >= 1000) return sign + "₹" + (a / 1000).toFixed(a >= 10000 ? 0 : 1) + "K";
+  return sign + "₹" + a.toLocaleString("en-IN");
+};
+
+// Escape user-provided text before putting it into HTML.
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
+const deviceName = (d) => `${d.brand} ${d.model}`.trim();
 
 function timeSince(iso) {
-  if (!iso) return "Never analysed";
-  const d = new Date(iso);
-  const diff = (Date.now() - d) / 1000;
-  if (diff < 60) return "Just now";
+  if (!iso) return "";
+  const diff = (Date.now() - new Date(iso)) / 1000;
+  if (diff < 60) return "just now";
   if (diff < 3600) return Math.floor(diff / 60) + "m ago";
   if (diff < 86400) return Math.floor(diff / 3600) + "h ago";
   return Math.floor(diff / 86400) + "d ago";
@@ -27,229 +49,319 @@ function deviceIcon(type) {
   return type === "car" ? "🚗" : type === "phone" ? "📱" : "📦";
 }
 
-function destroyCharts() {
-  if (_chart) { _chart.destroy(); _chart = null; }
+async function api(path, body, method) {
+  const opts = body === undefined ? { method: method || "GET" }
+    : { method: method || "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const res = await fetch(path, opts);
+  let data = null;
+  try { data = await res.json(); } catch (e) { /* empty body */ }
+  if (!res.ok) throw new Error((data && data.error) || `Request failed (${res.status})`);
+  return data;
 }
 
-// ── Load & render sidebar device list ──────────────────────────────
+async function referenceData() {
+  if (!_referenceData) _referenceData = await api("/api/reference");
+  return _referenceData;
+}
+
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+// ── Theme ──────────────────────────────────────────────────────────
+function toggleTheme() {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  try { localStorage.setItem("theme", next); } catch (e) {}
+  syncThemeUi();
+  if (_lastResult && document.getElementById("device-panel").style.display !== "none") switchChart(_activeChartTab);
+}
+
+function syncThemeUi() {
+  const dark = document.documentElement.getAttribute("data-theme") === "dark";
+  document.getElementById("theme-toggle").textContent = dark ? "☀️" : "🌙";
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = cssVar("--bg") || (dark ? "#1d1916" : "#f6f1ea");
+}
+
+// ── Navigation ─────────────────────────────────────────────────────
+const PANELS = ["home-panel", "device-panel", "compare-panel", "scrappage-panel", "empty-state"];
+
+function showPanel(id, nav) {
+  PANELS.forEach(p => { document.getElementById(p).style.display = p === id ? "" : "none"; });
+  document.querySelectorAll("[data-nav]").forEach(b => b.classList.toggle("active", b.dataset.nav === nav));
+  document.getElementById("main").scrollTop = 0;
+  window.scrollTo(0, 0);
+}
+
+function destroyCharts() {
+  if (_chart) { _chart.destroy(); _chart = null; }
+  if (_compareChart) { _compareChart.destroy(); _compareChart = null; }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  syncThemeUi();
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAddModal(); });
+  goHome();
+});
+
+// ── Sidebar ────────────────────────────────────────────────────────
 async function loadDevices() {
-  const res = await fetch("/api/devices");
-  const json = await res.json();
-  const devices = json.devices || [];
-  renderSidebar(devices);
+  _allDevices = (await api("/api/devices")).devices || [];
+  renderSidebar(_allDevices);
+  return _allDevices;
 }
 
 function renderSidebar(devices) {
   const list = document.getElementById("device-list");
-  const filtered = _activeFilter === "all"
-    ? devices
-    : devices.filter(d => d.device_type === _activeFilter);
-
-  if (filtered.length === 0) {
-    list.innerHTML = `<div class="device-list-empty">No devices yet.<br>Click "+ Add Device".</div>`;
+  if (!devices.length) {
+    list.innerHTML = `<div class="device-list-empty">No devices yet.<br>Add one to get started.</div>`;
     return;
   }
-
-  list.innerHTML = filtered.map(d => {
-    const lastRun = d.analysis_cache
-      ? timeSince(d.analysis_cache.run_at)
-      : "Not analysed";
+  list.innerHTML = devices.map(d => {
+    const v = d.analysis_cache ? verdictSummary(d.analysis_cache.result) : null;
     const selected = d.id === _activeDeviceId ? " selected" : "";
     return `
-      <div class="device-card${selected}" onclick="selectDevice('${d.id}')" data-id="${d.id}">
+      <button class="device-card${selected}" onclick="selectDevice('${d.id}')" data-id="${d.id}" title="${esc(deviceName(d))}">
         <span class="device-card-icon">${deviceIcon(d.device_type)}</span>
-        <div class="device-card-info">
-          <div class="device-card-name">${d.brand} ${d.model}</div>
-          <div class="device-card-meta">${lastRun}</div>
-        </div>
-      </div>`;
+        <span class="device-card-info">
+          <span class="device-card-name">${esc(deviceName(d))}</span>
+          <span class="device-card-meta ${v ? v.cls : ""}">${v ? esc(v.short) : "Not analysed yet"}</span>
+        </span>
+      </button>`;
   }).join("");
 }
 
-// ── Init ───────────────────────────────────────────────────────────
-document.addEventListener("DOMContentLoaded", () => { goHome(); });
-
-// ── Navigation ─────────────────────────────────────────────────────
-function setNav(which) {
-  document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.nav === which));
+// ── Verdict summaries (shared by sidebar & home cards) ─────────────
+function verdictSummary(result) {
+  if (!result) return null;
+  const d = result.decision;
+  if (d) {
+    if (d.verdict === "replace_now") {
+      const why = d.reason === "end_of_life" ? "end of life" : "cheaper to switch";
+      return { cls: "sell", short: "Replace now", long: `Replace now · ${why}` };
+    }
+    if (d.sell_in_years != null) {
+      return { cls: "keep", short: `Keep ~${plural(d.sell_in_years, "yr")}`,
+               long: `Keep ~${plural(d.sell_in_years, "year")}, then replace · ${fmtL(d.current_cost_per_year)}/yr` };
+    }
+    return { cls: "keep", short: "Keep it", long: `Keep it · ${fmtL(d.current_cost_per_year)}/yr` };
+  }
+  if (result.device && result.device.is_owned === undefined) {
+    // Cached by an older version of the app: still show something useful.
+    return { cls: "", short: "Open to refresh", long: "Saved with an older version · open to refresh" };
+  }
+  return { cls: "plan", short: `Best kept ~${result.optimal_hold_year} yrs`,
+           long: `Best kept ~${plural(result.optimal_hold_year, "year")} · ${fmtL(result.optimal_euac)}/yr` };
 }
+
+function costPerYear(result) {
+  if (!result) return null;
+  return result.decision ? result.decision.current_cost_per_year : result.optimal_euac;
+}
+
+// ── Home ───────────────────────────────────────────────────────────
+let _homeFilter = localStorage.getItem("homeFilter") || "all";
+let _homeSel = [];
 
 async function goHome() {
   _activeDeviceId = null;
+  _activeDevice = null;
   destroyCharts();
-  document.getElementById("device-panel").style.display = "none";
-  document.getElementById("compare-panel").style.display = "none";
-  document.getElementById("empty-state").style.display = "none";
-  document.getElementById("scrappage-panel").style.display = "none";
-  document.getElementById("home-panel").style.display = "";
-  setNav("home");
+  showPanel("home-panel", "home");
   await renderHome();
 }
-
-let _homeFilter = localStorage.getItem("homeFilter") || "all";
-let _homeSel = new Set();
 
 function setHomeFilter(f) {
   _homeFilter = f;
   try { localStorage.setItem("homeFilter", f); } catch (e) {}
-  _homeSel.clear();
+  _homeSel = [];
   renderHome();
 }
 
 function toggleHomeSel(id, cb) {
-  if (cb.checked) _homeSel.add(id); else _homeSel.delete(id);
-  document.querySelector(`.home-card[data-id="${id}"]`)?.classList.toggle("selected", cb.checked);
+  const dev = _allDevices.find(d => d.id === id);
+  if (cb.checked) {
+    // Only devices of the same kind can be compared.
+    const first = _allDevices.find(d => d.id === _homeSel[0]);
+    if (first && first.device_type !== dev.device_type) _homeSel = [];
+    _homeSel.push(id);
+  } else {
+    _homeSel = _homeSel.filter(x => x !== id);
+  }
+  document.querySelectorAll(".home-card[data-id]").forEach(c => {
+    const on = _homeSel.includes(c.dataset.id);
+    c.classList.toggle("selected", on);
+    const box = c.querySelector(".hc-check");
+    if (box) box.checked = on;
+  });
   updateCompareBar();
 }
 
 function updateCompareBar() {
   const bar = document.getElementById("home-compare-bar");
   if (!bar) return;
-  bar.innerHTML = _homeSel.size >= 2
-    ? `<button class="btn-primary" onclick="compareSelected()">⇄ Compare ${_homeSel.size} selected</button>`
-    : (_homeSel.size === 1 ? `<span class="hint-inline">Select one more to compare</span>` : "");
-}
-
-function compareSelected() {
-  openCompare(Array.from(_homeSel));
+  bar.innerHTML = _homeSel.length >= 2
+    ? `<button class="btn-primary" onclick="openCompare(_homeSel.slice())">⇄ Compare ${_homeSel.length}</button>`
+    : (_homeSel.length === 1 ? `<span class="hint-inline">Tick one more of the same kind</span>` : "");
 }
 
 async function renderHome() {
-  const devices = (await (await fetch("/api/devices")).json()).devices || [];
-  renderSidebar(devices);
+  const devices = await loadDevices();
+  const results = devices.map(d => d.analysis_cache && d.analysis_cache.result).filter(Boolean);
+  const worth = results.reduce((s, r) => s + (r.device ? r.device.market_value_now || 0 : 0), 0);
+  const attention = results.filter(r => r.decision && r.decision.verdict === "replace_now").length;
 
-  const analysed = devices.filter(d => d.analysis_cache);
-  const stat = (label, value) => `<div class="stat-card"><div class="stat-label">${label}</div><div class="stat-value">${value}</div></div>`;
-  document.getElementById("home-stats").innerHTML =
-    stat("Devices tracked", devices.length) +
-    stat("Analyses run", analysed.length) +
-    stat("Cars", devices.filter(d => d.device_type === "car").length) +
-    stat("Phones", devices.filter(d => d.device_type === "phone").length);
+  const stat = (label, value, note, cls) =>
+    `<div class="stat-card ${cls || ""}"><div class="stat-label">${label}</div><div class="stat-value">${value}</div>${note ? `<div class="stat-note">${note}</div>` : ""}</div>`;
+  document.getElementById("home-stats").innerHTML = devices.length ? (
+    stat("Devices", devices.length,
+      `${plural(devices.filter(d => d.device_type === "car").length, "car")} · ${plural(devices.filter(d => d.device_type === "phone").length, "phone")}`) +
+    stat("Worth today", results.length ? fmtL(worth) : "—", results.length ? "estimated resale, all devices" : "open a device to estimate") +
+    stat("Need attention", attention, attention ? "worth replacing now" : "nothing to replace yet", attention ? "warn" : "")
+  ) : "";
 
-  // filter chips + compare bar
+  const types = new Set(devices.map(d => d.device_type));
   const chip = (f, label) => `<button class="filter-btn ${_homeFilter === f ? "active" : ""}" onclick="setHomeFilter('${f}')">${label}</button>`;
-  document.getElementById("home-toolbar").innerHTML =
-    `<div class="home-filters">${chip("all", "All")}${chip("car", "🚗 Cars")}${chip("phone", "📱 Phones")}</div>
-     <span id="home-compare-bar"></span>`;
+  document.getElementById("home-toolbar").innerHTML = types.size > 1
+    ? `<div class="home-filters">${chip("all", "All")}${chip("car", "🚗 Cars")}${chip("phone", "📱 Phones")}</div><span id="home-compare-bar"></span>`
+    : `<span></span><span id="home-compare-bar"></span>`;
+  document.getElementById("home-compare-hint").style.display = devices.length >= 2 ? "" : "none";
+
+  if (!devices.length) {
+    document.getElementById("home-cards").innerHTML = `
+      <div class="welcome-card">
+        <div class="welcome-icon">🚗📱</div>
+        <h3>Should you keep it or replace it?</h3>
+        <p>Add a car or phone you own. We'll estimate what it's worth, what it costs you each year,
+           and whether replacing it would save money.</p>
+        <button class="btn-primary" onclick="openAddModal()">+ Add your first device</button>
+      </div>`;
+    return;
+  }
 
   const shown = _homeFilter === "all" ? devices : devices.filter(d => d.device_type === _homeFilter);
 
-  // Best value = lowest cost/yr among analysed devices currently shown
-  // (only meaningful when 2+ are comparable).
-  const analysedShown = shown.filter(d => d.analysis_cache);
-  const bestId = analysedShown.length >= 2
-    ? analysedShown.reduce((a, b) => b.analysis_cache.result.optimal_euac < a.analysis_cache.result.optimal_euac ? b : a).id
-    : null;
+  // "Lowest cost" badge: only among devices of the same kind.
+  const bestIds = new Set();
+  ["car", "phone"].forEach(t => {
+    const same = shown.filter(d => d.device_type === t && d.analysis_cache && costPerYear(d.analysis_cache.result) != null);
+    if (same.length >= 2) {
+      bestIds.add(same.reduce((a, b) => costPerYear(b.analysis_cache.result) < costPerYear(a.analysis_cache.result) ? b : a).id);
+    }
+  });
 
   document.getElementById("home-cards").innerHTML = shown.map(d => {
     const a = d.analysis_cache;
-    const summary = a
-      ? `<div class="hc-summary"><span class="hc-opt">Year ${a.result.optimal_hold_year}</span> best · ${fmtL(a.result.optimal_euac)}/yr</div>`
-      : `<div class="hc-summary muted">Not analysed yet</div>`;
-    const checked = _homeSel.has(d.id) ? "checked" : "";
-    const badge = d.id === bestId
-      ? `<span class="best-badge" title="Lowest cost per year among your analysed devices">★ Best value</span>` : "";
-    return `<div class="home-card${checked ? " selected" : ""}" data-id="${d.id}" onclick="selectDevice('${d.id}')">
-      <input type="checkbox" class="hc-check" ${checked} title="Select to compare"
+    const v = a ? verdictSummary(a.result) : null;
+    const f = d.fields || {};
+    const age = parseFloat(f.current_age_years || 0);
+    const meta = [cap(d.device_type), age > 0 ? `${age} yr${age === 1 ? "" : "s"} old` : "new",
+                  d.device_type === "car" && f.city ? cap(String(f.city)) : ""].filter(Boolean).join(" · ");
+    const summary = v
+      ? `<div class="hc-summary"><span class="verdict-pill ${v.cls}">${esc(v.long)}</span></div>`
+      : `<div class="hc-summary muted">Open to see the advice</div>`;
+    const checked = _homeSel.includes(d.id) ? "checked" : "";
+    const badge = bestIds.has(d.id)
+      ? `<span class="best-badge" title="Lowest cost per year among your ${d.device_type}s">★ Lowest cost ${d.device_type}</span>` : "";
+    return `<div class="home-card${checked ? " selected" : ""}" data-id="${d.id}" onclick="selectDevice('${d.id}')" tabindex="0"
+                 onkeydown="if(event.key==='Enter')selectDevice('${d.id}')">
+      <input type="checkbox" class="hc-check" ${checked} aria-label="Select ${esc(deviceName(d))} to compare"
              onclick="event.stopPropagation(); toggleHomeSel('${d.id}', this)" />
       <div class="hc-top"><span class="hc-icon">${deviceIcon(d.device_type)}</span>
-        <div><div class="hc-name">${d.brand} ${d.model}</div>
-        <div class="hc-meta">${d.device_type} · ${timeSince(d.added_at)}</div></div></div>
+        <div><div class="hc-name">${esc(deviceName(d))}</div>
+        <div class="hc-meta">${esc(meta)}</div></div></div>
       ${summary}${badge}</div>`;
-  }).join("") + `<div class="home-card add" onclick="openAddModal()"><span>＋</span> Add device</div>`;
+  }).join("") + `<button class="home-card add" onclick="openAddModal()"><span>＋</span> Add device</button>`;
   updateCompareBar();
-
-  const recent = analysed.slice()
-    .sort((x, y) => new Date(y.analysis_cache.run_at) - new Date(x.analysis_cache.run_at)).slice(0, 6);
-  document.getElementById("home-recent").innerHTML = recent.length
-    ? `<div class="recent-list">` + recent.map(d => {
-        const r = d.analysis_cache.result;
-        return `<div class="recent-row" onclick="selectDevice('${d.id}')">
-          <span class="rr-name">${deviceIcon(d.device_type)} ${d.brand} ${d.model}</span>
-          <span class="rr-when">${timeSince(d.analysis_cache.run_at)}</span>
-          <span class="rr-result">Year ${r.optimal_hold_year} · ${fmtL(r.optimal_euac)}/yr</span>
-        </div>`;
-      }).join("") + `</div>`
-    : `<div class="hint-inline">No analyses yet — open a device and hit Save to cache one.</div>`;
 }
 
-// ── Select & display a device ──────────────────────────────────────
+// ── Device detail ──────────────────────────────────────────────────
 async function selectDevice(id) {
+  let device;
+  try { device = await api(`/api/devices/${id}`); } catch (e) { return goHome(); }
   _activeDeviceId = id;
-
-  // Highlight in sidebar
-  document.querySelectorAll(".device-card").forEach(c => {
-    c.classList.toggle("selected", c.dataset.id === id);
-  });
-
-  const res = await fetch(`/api/devices/${id}`);
-  if (!res.ok) return;
-  const device = await res.json();
-
-  // Switch panels
-  document.getElementById("empty-state").style.display = "none";
-  document.getElementById("home-panel").style.display = "none";
-  document.getElementById("compare-panel").style.display = "none";
-  document.getElementById("scrappage-panel").style.display = "none";
-  setNav(null);
-  const panel = document.getElementById("device-panel");
-  panel.style.display = "";
-
   _activeDevice = device;
-  document.getElementById("compare-panel").style.display = "none";
+  _lastResult = null;
+  _depYear = 0;
+  destroyCharts();
+  if (!_allDevices.length) await loadDevices(); else renderSidebar(_allDevices);
 
-  document.getElementById("device-title").textContent =
-    `${deviceIcon(device.device_type)} ${device.brand} ${device.model}`;
-  document.getElementById("device-subtitle").textContent =
-    `${device.device_type.charAt(0).toUpperCase() + device.device_type.slice(1)}  •  Added ${timeSince(device.added_at)}`;
-
+  showPanel("device-panel", null);
+  const f = device.fields || {};
+  const age = parseFloat(f.current_age_years || 0);
+  document.getElementById("device-title").textContent = `${deviceIcon(device.device_type)} ${deviceName(device)}`;
+  document.getElementById("device-subtitle").textContent = [
+    cap(device.device_type),
+    age > 0 ? `${age} year${age === 1 ? "" : "s"} old` : "brand new",
+    device.device_type === "car" && f.fuel_type ? cap(f.fuel_type) : "",
+    device.device_type === "car" && f.city ? cap(String(f.city)) : "",
+  ].filter(Boolean).join(" · ");
   document.getElementById("delete-btn").onclick = () => deleteDevice(id);
+  document.getElementById("headline-card").innerHTML = `<div class="skeleton">Working it out…</div>`;
 
   await setupLiveControls(device);
-  // Initial render: live what-if from stored fields (always fresh, even if no cache)
-  document.getElementById("results-section").style.display = "";
-  liveUpdate();
+  await liveUpdate();
 }
 
 // ── Live what-if controls ──────────────────────────────────────────
-let _activeDevice = null;
 let _liveTimer = null;
 
 async function setupLiveControls(device) {
   const f = device.fields || {};
   const isCar = device.device_type === "car";
+  const owned = parseFloat(f.current_age_years || 0) > 0;
 
-  // populate city dropdown (cars only) from reference
-  const citySel = document.getElementById("ctl-city");
+  document.querySelectorAll("#device-controls .car-only").forEach(el => { el.style.display = isCar ? "" : "none"; });
+  document.querySelectorAll("#device-controls .owned-only").forEach(el => { el.style.display = owned ? "" : "none"; });
+  document.getElementById("dep-section").style.display = isCar ? "" : "none";
+
   if (isCar) {
-    if (!_referenceData) { _referenceData = await (await fetch("/api/reference")).json(); }
-    const cities = _referenceData.cities.slice().sort();
-    const cur = (f.city || "Delhi");
-    citySel.innerHTML = cities.map(c => `<option ${c.toLowerCase() === String(cur).toLowerCase() ? "selected" : ""}>${c}</option>`).join("");
+    const ref = await referenceData();
+    const cur = String(f.city || "Delhi").toLowerCase();
+    const cities = ref.cities.slice().sort();
+    if (!cities.some(c => c.toLowerCase() === cur)) cities.unshift(cap(cur));
+    document.getElementById("ctl-city").innerHTML = cities.map(c =>
+      `<option value="${esc(c)}" ${c.toLowerCase() === cur ? "selected" : ""}>${esc(c)}</option>`).join("");
   }
 
-  // car-only controls visibility
-  ["ctl-city", "ctl-fuel", "ctl-owners", "km-slider"].forEach(cid => {
-    const field = document.getElementById(cid).closest(".ctrl-field");
-    if (field) field.style.display = isCar ? "" : "none";
-  });
+  // Replacement options: a new one of the same model, or another saved device of the same kind.
+  const others = _allDevices.filter(d => d.id !== device.id && d.device_type === device.device_type);
+  document.getElementById("ctl-replacement").innerHTML =
+    `<option value="">A new ${esc(deviceName(device))}</option>` +
+    others.map(d => {
+      const a = parseFloat((d.fields || {}).current_age_years || 0);
+      return `<option value="${d.id}">${esc(deviceName(d))}${a > 0 ? ` (${a} yrs old)` : " (new)"}</option>`;
+    }).join("");
+  setVal("ctl-replacement", f.replacement_id || "");
 
-  // seed values
-  setVal("km-slider", f.monthly_km || 1000);
-  document.getElementById("km-label").textContent = f.monthly_km || 1000;
+  const km = f.monthly_km || 1000;
+  setVal("km-slider", km);
+  document.getElementById("km-label").textContent = km;
+  setVal("ctl-km", f.current_km > 0 ? f.current_km : "");
   setVal("ctl-fuel", f.fuel_type || "petrol");
   setVal("ctl-owners", String(f.num_owners || 1));
-  const hy = (device.analysis_cache && device.analysis_cache.holding_years) || 8;
+  const hy = (device.analysis_cache && device.analysis_cache.holding_years) || f.holding_years || 5;
   setVal("holding-slider", hy);
   document.getElementById("holding-label").textContent = hy;
 
-  // wire live listeners (once per element via onX assignment)
-  document.getElementById("holding-slider").oninput = (e) => { document.getElementById("holding-label").textContent = e.target.value; scheduleLive(); };
-  document.getElementById("km-slider").oninput = (e) => { document.getElementById("km-label").textContent = e.target.value; scheduleLive(); };
-  document.getElementById("ctl-city").onchange = scheduleLive;
-  document.getElementById("ctl-fuel").onchange = scheduleLive;
-  document.getElementById("ctl-owners").onchange = scheduleLive;
+  const onChange = () => { markDirty(true); scheduleLive(); };
+  document.getElementById("holding-slider").oninput = (e) => { document.getElementById("holding-label").textContent = e.target.value; onChange(); };
+  document.getElementById("km-slider").oninput = (e) => { document.getElementById("km-label").textContent = e.target.value; onChange(); };
+  document.getElementById("ctl-km").oninput = onChange;
+  ["ctl-city", "ctl-fuel", "ctl-owners", "ctl-replacement"].forEach(cid => { document.getElementById(cid).onchange = onChange; });
   document.getElementById("analyse-btn").onclick = saveLive;
+  markDirty(!device.analysis_cache);
+}
+
+function markDirty(dirty) {
+  _dirty = dirty;
+  const btn = document.getElementById("analyse-btn");
+  btn.disabled = !dirty;
+  btn.textContent = dirty ? "Save changes" : "Saved ✓";
+  document.getElementById("unsaved-note").textContent = dirty
+    ? (_activeDevice && _activeDevice.analysis_cache ? "You have unsaved changes." : "Save to show this advice on your dashboard.")
+    : "";
 }
 
 function setVal(id, v) { const el = document.getElementById(id); if (el) el.value = v; }
@@ -265,7 +377,11 @@ function currentControlPayload() {
     payload.city = document.getElementById("ctl-city").value;
     payload.fuel_type = document.getElementById("ctl-fuel").value;
     payload.num_owners = parseInt(document.getElementById("ctl-owners").value, 10);
+    const km = parseFloat(document.getElementById("ctl-km").value);
+    payload.current_km = km > 0 ? km : 0;
   }
+  const rep = document.getElementById("ctl-replacement").value;
+  payload.replacement_id = rep || "";
   return payload;
 }
 
@@ -276,23 +392,30 @@ function scheduleLive() {
   _liveTimer = setTimeout(liveUpdate, 220);
 }
 
+let _liveSeq = 0;
 async function liveUpdate() {
   if (!_activeDevice) return;
+  const seq = ++_liveSeq;
   const payload = currentControlPayload();
+  const banner = document.getElementById("error-banner");
   try {
-    const [tcoRes, resaleRes] = await Promise.all([
-      fetch("/api/device/tco", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }),
-      _activeDevice.device_type === "car"
-        ? fetch("/api/resale", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
-        : Promise.resolve(null),
+    const [result, resale] = await Promise.all([
+      api("/api/device/tco", payload),
+      _activeDevice.device_type === "car" ? api("/api/resale", payload) : Promise.resolve(null),
     ]);
-    const result = await tcoRes.json();
+    if (seq !== _liveSeq) return;  // a newer update superseded this one
+    banner.style.display = "none";
     renderAnalysisResults(result);
-    if (resaleRes) renderDepExplainer(await resaleRes.json(), result);
-    else document.getElementById("dep-explainer").innerHTML = "";
+    if (resale) renderDepExplainer(resale, result);
+  } catch (e) {
+    if (seq !== _liveSeq) return;
+    banner.textContent = `Couldn't calculate: ${e.message}`;
+    banner.style.display = "";
   } finally {
-    document.getElementById("live-dot").classList.remove("busy");
-    document.getElementById("live-text").textContent = "Live";
+    if (seq === _liveSeq) {
+      document.getElementById("live-dot").classList.remove("busy");
+      document.getElementById("live-text").textContent = "Updates as you change things";
+    }
   }
 }
 
@@ -302,25 +425,22 @@ async function saveLive() {
   btn.textContent = "Saving…"; btn.disabled = true;
   try {
     const payload = currentControlPayload();
-    // persist edited fields, then cache the analysis
-    await fetch(`/api/devices/${_activeDevice.id}`, {
-      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
-    });
-    await fetch(`/api/devices/${_activeDevice.id}/analyse`, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ holding_years: payload.holding_years }),
+    await api(`/api/devices/${_activeDevice.id}`, payload, "PATCH");
+    const result = await api(`/api/devices/${_activeDevice.id}/analyse`, {
+      holding_years: payload.holding_years, replacement_id: payload.replacement_id,
     });
     _activeDevice.fields = Object.assign({}, _activeDevice.fields, payload);
-    loadDevices();
-    btn.textContent = "Saved ✓";
-    setTimeout(() => { btn.textContent = "Save"; btn.disabled = false; }, 1200);
+    _activeDevice.analysis_cache = { holding_years: payload.holding_years, result };
+    await loadDevices();
+    markDirty(false);
   } catch (e) {
-    btn.textContent = "Save"; btn.disabled = false;
+    alert("Couldn't save: " + e.message);
+    markDirty(true);
   }
 }
 
-// ── Depreciation explainer (factor chain, with future-year view) ───
-let _depYear = 0;     // 0 = today (current age); N = N years from now
+// ── Depreciation explainer (cars) ──────────────────────────────────
+let _depYear = 0;     // 0 = today; N = N years from now
 let _depYearTimer = null;
 
 function renderDepExplainer(resale, tco) {
@@ -330,11 +450,12 @@ function renderDepExplainer(resale, tco) {
   if (_depYear > maxYear) _depYear = 0;
   const r = resale.tier_rates;
   const pct = (x) => Math.round(x * 100) + "%";
+  const label = (y) => y === 0 ? "today" : `in ${yearOf(y)}`;
 
   el.innerHTML = `
     <div class="dep-line">
       <span>Brand tier:</span>
-      <span class="dep-tier-badge">${resale.brand_tier}</span>
+      <span class="dep-tier-badge">${esc(resale.brand_tier)}</span>
       <span class="dep-rates">
         <span class="dep-rate">Yr 1 <b>−${pct(r.year_1)}</b></span>
         <span class="dep-rate">Yr 2–3 <b>−${pct(r.year_2_3)}/yr</b></span>
@@ -343,20 +464,18 @@ function renderDepExplainer(resale, tco) {
       </span>
     </div>
     <div class="dep-year-row">
-      <label>View breakdown at: <strong id="dep-year-label">${_depYear === 0 ? "today" : "year " + _depYear}</strong></label>
+      <label for="dep-year-slider">Show the value <strong id="dep-year-label">${label(_depYear)}</strong></label>
       <input type="range" id="dep-year-slider" min="0" max="${maxYear}" step="1" value="${_depYear}" />
     </div>
     <div id="dep-factors-box"></div>`;
 
   document.getElementById("dep-year-slider").oninput = (e) => {
     _depYear = parseInt(e.target.value, 10);
-    document.getElementById("dep-year-label").textContent = _depYear === 0 ? "today" : "year " + _depYear;
+    document.getElementById("dep-year-label").textContent = label(_depYear);
     clearTimeout(_depYearTimer);
     _depYearTimer = setTimeout(recomputeDepAtYear, 200);
   };
 
-  // Render factors for the current snapshot, then — if a future year is
-  // selected — re-apply it so a concurrent liveUpdate can't reset the view.
   renderDepFactors(resale, 0);
   if (_depYear > 0) recomputeDepAtYear();
 }
@@ -365,133 +484,157 @@ function renderDepFactors(resale, year) {
   const box = document.getElementById("dep-factors-box");
   if (!box) return;
   const fac = resale.factors;
-  const factorChip = (label, v) => {
+  const factorChip = (label, v, tip) => {
     const cls = Math.abs(v - 1) < 0.005 ? "neutral" : (v < 1 ? "down" : "up");
-    return `<span class="dep-factor ${cls}">${label}<b>×${v.toFixed(2)}</b></span>`;
+    return `<span class="dep-factor ${cls}" title="${esc(tip)}">${label}<b>×${v.toFixed(2)}</b></span>`;
   };
-  const when = year === 0 ? "At its current age" : `In year ${year}`;
+  const when = year === 0 ? "Today" : `In ${yearOf(year)}`;
+  const kmNote = resale.km_estimated && year === 0
+    ? ` <span class="hint-inline">(assumes ~${Math.round(resale.km_used).toLocaleString("en-IN")} km: enter the odometer above for accuracy)</span>` : "";
   box.innerHTML = `
-    <div>Base value is adjusted by these factors:</div>
+    <div>That base value is adjusted by:</div>
     <div class="dep-factors">
-      ${factorChip("Kilometres", fac.km_adjustment)}
+      ${factorChip("Kilometres", fac.km_adjustment, "More km than usual lowers value; fewer raises it.")}
       <span class="dep-op">×</span>
-      ${factorChip("India cliff", fac.india_cliff)}
+      ${factorChip("Ban cliff", fac.india_cliff, "NCR diesel 10-yr / petrol 15-yr bans and the 15-yr re-registration rule.")}
       <span class="dep-op">×</span>
-      ${factorChip("Ownership", fac.ownership)}
+      ${factorChip("Ownership", fac.ownership, "Each previous owner lowers value.")}
       <span class="dep-op">×</span>
-      ${factorChip("Condition", fac.condition)}
+      ${factorChip("Condition", fac.condition, "Service history and accident record.")}
       <span class="dep-op">×</span>
-      ${factorChip("Market", (fac.model_override * fac.brand_exit * fac.new_model_launch))}
+      ${factorChip("Popularity", (fac.model_override * fac.brand_exit * fac.new_model_launch), "Models in demand hold value better; brands that left India lose it.")}
       <span class="dep-op">=</span>
       <span class="dep-factor ${fac.combined_multiplier < 1 ? 'down' : 'up'}">Combined<b>×${fac.combined_multiplier.toFixed(2)}</b></span>
     </div>
     <div class="dep-result">
-      ${when} it retains <b>${resale.retention_pct}%</b> of value —
-      worth ≈ <b>${fmtL(resale.estimated_resale_value)}</b>.
-      ${fac.india_cliff < 0.98 ? '<span class="hint-inline">⚠ An India scrappage/ban cliff is dragging this down.</span>' : ''}
+      ${when} it keeps <b>${resale.retention_pct}%</b> of its price when new — worth about <b>${fmtL(resale.estimated_resale_value)}</b>.${kmNote}
+      ${fac.india_cliff < 0.98 ? '<div class="hint-inline">⚠ A ban or re-registration cliff is pulling the value down.</div>' : ''}
     </div>`;
 }
 
 let _depReqSeq = 0;
 async function recomputeDepAtYear() {
-  if (!_activeDevice || _activeDevice.device_type !== "car") return;
+  if (!_activeDevice || _activeDevice.device_type !== "car" || !_lastResult) return;
   const reqYear = _depYear;
   const seq = ++_depReqSeq;
   const base = currentControlPayload();
   const annualKm = (parseFloat(base.monthly_km) || 1000) * 12;
   const startAge = parseFloat(_activeDevice.fields.current_age_years || 0);
-  const startKm = parseFloat(_activeDevice.fields.current_km || 0);
-  // project age & odometer to the chosen future year
+  const startKm = base.current_km > 0 ? base.current_km : (_lastResult.device.current_km || 0);
   const payload = Object.assign({}, base, {
     current_age_years: startAge + reqYear,
     current_km: startKm + annualKm * reqYear,
   });
-  const resale = await (await fetch("/api/resale", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
-  })).json();
-  // ignore stale responses (a newer request superseded this one)
-  if (seq !== _depReqSeq || reqYear !== _depYear) return;
-  renderDepFactors(resale, reqYear);
-}
-
-// ── Run TCO analysis ───────────────────────────────────────────────
-async function runAnalysis(deviceId, holdingYears) {
-  const btn = document.getElementById("analyse-btn");
-  btn.textContent = "Analysing…";
-  btn.disabled = true;
-
   try {
-    const res = await fetch(`/api/devices/${deviceId}/analyse`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ holding_years: holdingYears }),
-    });
-    if (!res.ok) {
-      const err = await res.json();
-      alert("Analysis failed: " + (err.error || res.statusText));
-      return;
-    }
-    const result = await res.json();
-
-    document.getElementById("results-section").style.display = "";
-    renderAnalysisResults(result);
-
-    // Refresh sidebar meta
-    loadDevices();
-  } finally {
-    btn.textContent = "Analyse";
-    btn.disabled = false;
-  }
+    const resale = await api("/api/resale", payload);
+    if (seq !== _depReqSeq || reqYear !== _depYear) return;
+    renderDepFactors(resale, reqYear);
+  } catch (e) { /* non-fatal */ }
 }
 
-// ── Render results: narrative, explainable view ────────────────────
-let _lastResult = null;
+// ── Render results ─────────────────────────────────────────────────
 let _costMode = "year";
 
-// Shared warm colour language for cost categories.
 const COST_COLORS = {
-  depreciation: "#c0744f",  // clay
-  fuel: "#d6a25c",          // amber
-  insurance: "#7f9b78",     // sage
-  maintenance: "#c58a86",   // dusty rose
+  depreciation: "#c0744f", fuel: "#d6a25c", insurance: "#7f9b78", maintenance: "#c58a86",
+  screen_repair_expected: "#c58a86", battery_replacement: "#d6a25c", plan: "#9a8c6a", accessories: "#7f9b78",
 };
 const ACCENT = "#c0744f";
 const SAGE = "#7f9b78";
 const BAND_FILL = "rgba(192,116,79,0.12)";
-
-const fmtL = (n) => {
-  n = Math.round(n);
-  if (Math.abs(n) >= 100000) return "₹" + (n / 100000).toFixed(2) + "L";
-  if (Math.abs(n) >= 1000) return "₹" + (n / 1000).toFixed(0) + "K";
-  return "₹" + n.toLocaleString("en-IN");
+const COST_LABELS = {
+  depreciation: "Value lost", fuel: "Fuel", insurance: "Insurance", maintenance: "Maintenance",
+  screen_repair_expected: "Screen repairs", battery_replacement: "Battery", plan: "Mobile plan", accessories: "Accessories",
 };
 
-const COST_LABELS = { fuel: "Fuel", insurance: "Insurance", maintenance: "Maintenance" };
+function headlineHTML(result) {
+  const d = result.decision;
+  const dev = result.device;
+  const name = deviceName(dev);
+  const rule = dev.end_of_life_rule;
+  const eolLine = rule && !dev.past_end_of_life
+    ? `<div class="headline-eol">Useful life: about ${plural(dev.life_years, "more year")} (until ~${yearOf(dev.life_years)}) · ${esc(rule)}</div>` : "";
+  const range = (b) => b ? `<span class="range-chip" title="Likely range, given uncertainty in resale prices">${fmtL(b.low)}–${fmtL(b.high)}/yr</span>` : "";
+
+  if (d) {
+    const rep = esc(d.replacement.label);
+    const keep = fmtL(d.current_cost_per_year);
+    const repCost = fmtL(d.replacement_cost_per_year);
+    const save = Math.abs(d.yearly_saving_by_keeping);
+    if (d.reason === "end_of_life") {
+      return `<div class="headline-card sell">
+        <div class="headline-badge">TIME TO REPLACE</div>
+        <div class="headline-main">Replace it now</div>
+        <div class="headline-note">It's past the end of its useful life (${esc(rule || "end of life")}). Selling soon gets you the most back: it's worth about ${fmtL(dev.market_value_now)} today.</div>
+      </div>`;
+    }
+    if (d.verdict === "replace_now") {
+      return `<div class="headline-card sell">
+        <div class="headline-badge">OUR ADVICE</div>
+        <div class="headline-main">Sell it and replace it now</div>
+        <div class="headline-note">Keeping it costs about <b>${keep}/yr</b>. ${cap(rep)} would cost about <b>${repCost}/yr</b>, saving you roughly <b>${fmtL(save)} a year</b>.</div>
+        ${eolLine}
+      </div>`;
+    }
+    if (d.sell_in_years != null) {
+      return `<div class="headline-card keep">
+        <div class="headline-badge">OUR ADVICE</div>
+        <div class="headline-main">Keep it ~${plural(d.sell_in_years, "more year")}
+          <span class="headline-sub">then replace it, around ${yearOf(d.sell_in_years)}</span></div>
+        <div class="headline-note">For now, keeping it costs about <b>${keep}/yr</b>, less than ${rep} at <b>${repCost}/yr</b>. After about ${yearOf(d.sell_in_years)}, ageing costs tip the balance.</div>
+        ${eolLine}
+      </div>`;
+    }
+    return `<div class="headline-card keep">
+      <div class="headline-badge">OUR ADVICE</div>
+      <div class="headline-main">Keep it <span class="headline-sub">for the rest of its useful life</span></div>
+      <div class="headline-note">Keeping it costs about <b>${keep}/yr</b>. ${cap(rep)} would cost <b>${repCost}/yr</b>, so keeping it saves you about <b>${fmtL(save)} a year</b>.</div>
+      ${eolLine}
+    </div>`;
+  }
+
+  // Brand-new device: the ideal lifespan.
+  const band = result.optimal_hold_year_band || {};
+  const opt = result.optimal_hold_year;
+  let note;
+  if (result.optimal_at_limit) note = "Costs per year keep falling right up to the end of its life, so keep it as long as you can.";
+  else if (band.low !== band.high) note = `Selling anywhere from ${band.low} to ${band.high} years costs within 5% of that, so you have flexibility.`;
+  else note = `Year ${opt} is clearly the cheapest point to sell.`;
+  return `<div class="headline-card">
+    <div class="headline-badge">CHEAPEST WAY TO OWN ${esc(name.toUpperCase())}</div>
+    <div class="headline-main">Keep it about ${plural(opt, "year")}
+      <span class="headline-sub">then sell (around ${yearOf(opt)}) · ≈ ${fmtL(result.optimal_euac)}/yr ${range(result.optimal_euac_band)}</span></div>
+    <div class="headline-note">${note}</div>
+    ${eolLine}
+  </div>`;
+}
 
 function renderAnalysisResults(result) {
   _lastResult = result;
   if (_activeDevice) renderScrappageBanner(_activeDevice);
   const dev = result.device;
-  const optYear = result.optimal_hold_year;
-  const optEuac = result.optimal_euac;
-  const yby = result.year_by_year;
-  const band = result.optimal_hold_year_band;
-  const euacBand = result.optimal_euac_band;
+  const s = result.summary || {};
 
-  // ── 1. Headline answer ─────────────────────────────────────────
-  const rangeChip = euacBand
-    ? `<span class="range-chip">${fmtL(euacBand.low)} – ${fmtL(euacBand.high)}/yr</span>` : "";
-  const sweet = band && band.low !== band.high
-    ? `Years ${band.low}–${band.high} are all within 5% of cheapest — you have flexibility on exactly when to sell.`
-    : `Year ${optYear} is the clear sweet spot.`;
-  document.getElementById("headline-card").innerHTML = `
-    <div class="headline-badge">BEST TIME TO SELL</div>
-    <div class="headline-main">Year ${optYear}
-      <span class="headline-sub">· about ${fmtL(optEuac)}/yr to own ${rangeChip}</span>
-    </div>
-    <div class="headline-note">${sweet}</div>`;
+  document.getElementById("headline-card").innerHTML = headlineHTML(result);
 
-  // ── 2. On-road waterfall ───────────────────────────────────────
+  // Holding slider can't go past the device's life.
+  const slider = document.getElementById("holding-slider");
+  const maxPlan = Math.max(1, dev.life_years || 15);
+  slider.max = maxPlan;
+  document.getElementById("holding-max").textContent = maxPlan;
+  if (parseInt(slider.value, 10) > maxPlan) {
+    slider.value = maxPlan;
+    document.getElementById("holding-label").textContent = maxPlan;
+  }
+
+  // Odometer estimate note
+  if (dev.device_type === "car") {
+    const kmInput = document.getElementById("ctl-km");
+    kmInput.placeholder = dev.km_estimated ? `≈ ${Math.round(dev.current_km).toLocaleString("en-IN")} (estimated)` : "";
+    document.getElementById("km-estimate-note").textContent = dev.km_estimated ? "estimated" : "";
+  }
+
+  // On-road waterfall
   const onroadSection = document.getElementById("onroad-section");
   if (dev.on_road_breakdown && dev.on_road_breakdown.length) {
     onroadSection.style.display = "";
@@ -500,106 +643,102 @@ function renderAnalysisResults(result) {
       dev.on_road_breakdown.map(l => {
         const pct = Math.max(2, (l.amount / total) * 100);
         return `<div class="wf-row">
-          <span class="wf-label">${l.label}</span>
+          <span class="wf-label">${esc(l.label)}</span>
           <span class="wf-bar-wrap"><span class="wf-bar" style="width:${pct}%"></span></span>
           <span class="wf-amt">${fmtL(l.amount)}</span></div>`;
       }).join("") +
-      `<div class="wf-row wf-total">
-        <span class="wf-label">On-road price</span><span class="wf-bar-wrap"></span>
+      `<div class="wf-row wf-total"><span class="wf-label">On-road price</span><span class="wf-bar-wrap"></span>
         <span class="wf-amt">${fmtL(total)}</span></div>`;
   } else {
     onroadSection.style.display = "none";
   }
 
-  // ── 3. Summary cards ───────────────────────────────────────────
-  const finalBand = result.summary && result.summary.final_resale_value_band;
+  // Key numbers
+  const plan = result.holding_years;
   const cards = [
-    { label: "Purchase / On-road", value: fmtL(dev.purchase_price),
-      tip: dev.on_road_breakdown ? "Total on-road outflow (see build-up above)." : "What you paid." },
-    { label: "Market Value Now", value: fmtL(dev.market_value_now), note: "Current resale est." },
-    { label: "Optimal Hold Year", value: `Year ${optYear}`, note: "Lowest cost/yr", accent: true },
-    { label: "Cost/yr at Optimal", value: fmtL(optEuac),
-      note: euacBand ? `${fmtL(euacBand.low)}–${fmtL(euacBand.high)}` : "Annualised", accent: true },
+    { label: dev.on_road_breakdown ? "On-road price" : "Price paid", value: fmtL(dev.purchase_price) },
+    { label: "Worth today", value: fmtL(dev.market_value_now),
+      note: dev.km_estimated ? `assumes ~${Math.round(dev.current_km / 1000)}K km` : (dev.is_owned ? "estimated resale" : "what you pay") },
   ];
+  if (dev.is_owned) {
+    cards.push({ label: "Already lost", value: fmtL(s.already_lost),
+      note: "past depreciation",
+      tip: "Money already lost to depreciation. You can't get it back by keeping or selling, so it doesn't affect the advice." });
+  }
+  cards.push({ label: `Keeping it ${plural(plan, "more year")}`, value: fmtL(s.plan_cost), accent: true,
+    note: `≈ ${fmtL(s.plan_cost_per_year)}/yr · then sell for ~${fmtL(s.final_resale_value)}`,
+    tip: "Value lost plus running costs (fuel, insurance, maintenance) over your plan, as cash." });
   document.getElementById("summary-cards").innerHTML = cards.map(c => `
     <div class="stat-card${c.accent ? " accent" : ""}">
-      <div class="stat-label">${c.label}${c.tip ? ` <span class="info" data-tip="${c.tip}">ⓘ</span>` : ""}</div>
+      <div class="stat-label">${c.label}${c.tip ? ` <span class="info" tabindex="0" data-tip="${esc(c.tip)}">ⓘ</span>` : ""}</div>
       <div class="stat-value">${c.value}</div>
       ${c.note ? `<div class="stat-note">${c.note}</div>` : ""}
     </div>`).join("");
 
-  // ── 4-6. Charts: only the active tab is rendered (switchChart draws
-  //          the others on demand, avoiding hidden-pane mis-sizing).
-
-  // ── 7. Expandable table ────────────────────────────────────────
-  renderBreakdownTable(yby, optYear);
-
-  // ── 8. Assumptions panel ───────────────────────────────────────
+  renderBreakdownTable(result);
   renderAssumptions(result);
-
   attachTooltips();
-  switchChart(_activeChartTab);  // sync tab visibility + resize hidden charts
+  switchChart(_activeChartTab);
 }
 
 let _activeChartTab = localStorage.getItem("chartTab") || "resale";
+const CHART_CAPTIONS = {
+  resale: "What it's likely to be worth each year. The shaded band is the likely range.",
+  cost: "Where the money goes each year: value lost plus running costs.",
+  euac: "Average cost per year if you sell in that year (today's rupees). The lowest point is the cheapest time to sell.",
+};
+
 function switchChart(which) {
   _activeChartTab = which;
   try { localStorage.setItem("chartTab", which); } catch (e) {}
   document.querySelectorAll(".chart-tab").forEach(t => t.classList.toggle("active", t.dataset.chart === which));
   const tog = document.getElementById("cost-toggle");
   if (tog) tog.style.display = which === "cost" ? "inline-flex" : "none";
+  document.getElementById("chart-caption").textContent = CHART_CAPTIONS[which] || "";
   if (!_lastResult) return;
   const yby = _lastResult.year_by_year;
-  // Single always-visible canvas — render the chosen chart into it.
   if (which === "resale") renderResaleChart(yby);
   else if (which === "cost") renderCostChart(yby, _costMode);
-  else renderEuacChart(_lastResult, _lastResult.optimal_hold_year);
+  else renderEuacChart(_lastResult);
 }
 
 function bandArea(yby, key) {
-  // returns {low, high, expected} arrays from <key>_band rows, or null
   if (!yby.length || !yby[0][key]) return null;
-  return {
-    low: yby.map(r => r[key].low),
-    high: yby.map(r => r[key].high),
-    expected: yby.map(r => r[key].expected),
-  };
+  return { low: yby.map(r => r[key].low), high: yby.map(r => r[key].high) };
 }
 
+const yearLabels = (yby) => yby.map(r => String(yearOf(r.year)));
+
 function renderResaleChart(yby) {
-  const labels = yby.map(r => `Yr ${r.year}`);
-  const expected = yby.map(r => r.resale_value);
   const b = bandArea(yby, "resale_value_band");
   if (_chart) _chart.destroy();
   const datasets = [];
   if (b) {
     datasets.push(
-      { label: "High estimate", data: b.high, borderColor: "transparent",
-        backgroundColor: BAND_FILL, pointRadius: 0, fill: "+1", tension: 0.3 },
-      { label: "Low estimate", data: b.low, borderColor: "transparent",
-        backgroundColor: BAND_FILL, pointRadius: 0, fill: false, tension: 0.3 });
+      { label: "High estimate", data: b.high, borderColor: "transparent", backgroundColor: BAND_FILL, pointRadius: 0, fill: "+1", tension: 0.3 },
+      { label: "Low estimate", data: b.low, borderColor: "transparent", backgroundColor: BAND_FILL, pointRadius: 0, fill: false, tension: 0.3 });
   }
-  datasets.push({ label: "Resale value", data: expected, borderColor: ACCENT,
+  datasets.push({ label: "Worth", data: yby.map(r => r.resale_value), borderColor: ACCENT, backgroundColor: ACCENT,
     borderWidth: 2.5, pointRadius: 3, fill: false, tension: 0.3 });
   _chart = new Chart(document.getElementById("main-chart"), {
-    type: "line", data: { labels, datasets }, options: lineOpts("Resale value"),
+    type: "line", data: { labels: yearLabels(yby), datasets }, options: lineOpts(),
   });
 }
 
 function renderCostChart(yby, mode) {
-  const labels = yby.map(r => `Yr ${r.year}`);
-  const keys = Object.keys(yby[0].cost_breakdown || {});
+  const keys = Object.keys(yby[0].cost_breakdown || {}).filter(k => yby.some(r => (r.cost_breakdown[k] || 0) > 0));
   const cum = (arr) => arr.map((s => v => s += v)(0));
-  const dep = yby.map(r => r.depreciation_loss);
-  const series = [{ key: "depreciation", data: dep }]
+  const series = [{ key: "depreciation", data: yby.map(r => Math.max(r.depreciation_loss, 0)) }]
     .concat(keys.map(k => ({ key: k, data: yby.map(r => r.cost_breakdown[k] || 0) })));
   if (_chart) _chart.destroy();
+  const grid = cssVar("--border");
+  const text = cssVar("--text-muted");
   _chart = new Chart(document.getElementById("main-chart"), {
     type: "bar",
     data: {
-      labels,
+      labels: yearLabels(yby),
       datasets: series.map(s => ({
-        label: COST_LABELS[s.key] || (s.key[0].toUpperCase() + s.key.slice(1)),
+        label: COST_LABELS[s.key] || cap(s.key),
         data: mode === "cumulative" ? cum(s.data) : s.data,
         backgroundColor: COST_COLORS[s.key] || "#94a3b8",
         stack: "cost",
@@ -608,85 +747,93 @@ function renderCostChart(yby, mode) {
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: {
-        legend: { position: "top", labels: { font: { size: 11 } } },
+        legend: { position: "top", labels: { font: { size: 11 }, color: text, boxWidth: 12 } },
         tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmtL(c.parsed.y)}` } },
       },
       scales: {
-        x: { stacked: true, ticks: { font: { size: 11 } } },
-        y: { stacked: true, ticks: { callback: v => fmtL(v), font: { size: 11 } }, grid: { color: "#f0f0f8" } },
+        x: { stacked: true, ticks: { font: { size: 11 }, color: text }, grid: { display: false } },
+        y: { stacked: true, ticks: { callback: v => fmtL(v), font: { size: 11 }, color: text }, grid: { color: grid } },
       },
     },
   });
 }
 
-function renderEuacChart(result, optYear) {
+function renderEuacChart(result) {
   const yby = result.year_by_year;
-  const labels = yby.map(r => `Yr ${r.year}`);
-  const expected = result.euac;
+  const opt = result.optimal_hold_year;
   const b = bandArea(yby, "euac_band");
   if (_chart) _chart.destroy();
   const datasets = [];
   if (b) {
     datasets.push(
-      { label: "High", data: b.high, borderColor: "transparent",
-        backgroundColor: BAND_FILL, pointRadius: 0, fill: "+1", tension: 0.3 },
-      { label: "Low", data: b.low, borderColor: "transparent",
-        backgroundColor: BAND_FILL, pointRadius: 0, fill: false, tension: 0.3 });
+      { label: "High", data: b.high, borderColor: "transparent", backgroundColor: BAND_FILL, pointRadius: 0, fill: "+1", tension: 0.3 },
+      { label: "Low", data: b.low, borderColor: "transparent", backgroundColor: BAND_FILL, pointRadius: 0, fill: false, tension: 0.3 });
   }
   datasets.push({
-    label: "EUAC (true cost/yr)", data: expected, borderColor: ACCENT,
+    label: "Cost per year", data: result.euac, borderColor: ACCENT, backgroundColor: ACCENT,
     borderWidth: 2.5, fill: false, tension: 0.3,
-    pointRadius: yby.map(r => r.year === optYear ? 7 : 3),
-    pointBackgroundColor: yby.map(r => r.year === optYear ? SAGE : ACCENT),
+    pointRadius: yby.map(r => r.year === opt ? 7 : 3),
+    pointBackgroundColor: yby.map(r => r.year === opt ? SAGE : ACCENT),
   });
   _chart = new Chart(document.getElementById("main-chart"), {
-    type: "line", data: { labels, datasets },
-    options: lineOpts("EUAC", `Cheapest: Year ${optYear}`),
+    type: "line", data: { labels: yearLabels(yby), datasets },
+    options: lineOpts(`Cheapest: sell in ${yearOf(opt)}`),
   });
 }
 
-function lineOpts(yTitle, subtitle) {
+function lineOpts(subtitle) {
+  const grid = cssVar("--border");
+  const text = cssVar("--text-muted");
   return {
     responsive: true, maintainAspectRatio: false,
+    interaction: { mode: "index", intersect: false },
     plugins: {
-      legend: { position: "top", labels: { font: { size: 11 }, filter: i => !["High","Low","High estimate","Low estimate"].includes(i.text) } },
+      legend: { position: "top", labels: { font: { size: 11 }, color: text, boxWidth: 12,
+        filter: i => !["High", "Low", "High estimate", "Low estimate"].includes(i.text) } },
       title: subtitle ? { display: true, text: subtitle, color: SAGE, font: { size: 12, weight: "600" } } : { display: false },
-      tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmtL(c.parsed.y)}` } },
+      tooltip: {
+        filter: i => !["High", "Low", "High estimate", "Low estimate"].includes(i.dataset.label),
+        callbacks: { label: c => ` ${c.dataset.label}: ${fmtL(c.parsed.y)}` },
+      },
     },
     scales: {
-      y: { ticks: { callback: v => fmtL(v), font: { size: 11 } }, grid: { color: "#f0f0f8" } },
-      x: { ticks: { font: { size: 11 } } },
+      y: { ticks: { callback: v => fmtL(v), font: { size: 11 }, color: text }, grid: { color: grid } },
+      x: { ticks: { font: { size: 11 }, color: text }, grid: { display: false } },
     },
   };
 }
 
-function renderBreakdownTable(yby, optYear) {
-  const tbody = document.getElementById("breakdown-body");
-  tbody.innerHTML = yby.map(r => {
-    const optimal = r.year === optYear ? " optimal-row" : "";
-    const rb = r.resale_value_band;
-    const eb = r.euac_band;
-    const breakdownItems = Object.entries(r.cost_breakdown || {})
-      .map(([k, v]) => `<span class="chip"><i style="background:${COST_COLORS[k] || '#94a3b8'}"></i>${COST_LABELS[k] || k}: ${fmtL(v)}</span>`).join("");
+function renderBreakdownTable(result) {
+  const yby = result.year_by_year;
+  const opt = result.optimal_hold_year;
+  const plan = result.holding_years;
+  const sellIn = result.decision ? result.decision.sell_in_years : null;
+  document.getElementById("breakdown-body").innerHTML = yby.map(r => {
+    const tags = [];
+    if (r.year === opt) tags.push(`<span class="row-tag best">cheapest</span>`);
+    if (r.year === plan) tags.push(`<span class="row-tag plan">your plan</span>`);
+    if (sellIn && r.year === sellIn) tags.push(`<span class="row-tag sell">replace</span>`);
+    const breakdownItems = Object.entries(r.cost_breakdown || {}).filter(([, v]) => v > 0)
+      .map(([k, v]) => `<span class="chip"><i style="background:${COST_COLORS[k] || '#94a3b8'}"></i>${COST_LABELS[k] || esc(k)}: ${fmtL(v)}</span>`).join("");
+    const rb = r.resale_value_band, eb = r.euac_band;
     const detail = `
       <tr class="detail-row" data-detail="${r.year}" style="display:none">
-        <td colspan="7">
+        <td colspan="6">
           <div class="detail-grid">
-            <div>${breakdownItems}</div>
+            <div>${breakdownItems || '<span class="hint-inline">No running costs this year.</span>'}</div>
             <div class="detail-bands">
-              ${rb ? `<span class="chip">Resale range: ${fmtL(rb.low)} – ${fmtL(rb.high)}</span>` : ""}
-              ${eb ? `<span class="chip">EUAC range: ${fmtL(eb.low)} – ${fmtL(eb.high)}</span>` : ""}
+              ${rb ? `<span class="chip">Worth: ${fmtL(rb.low)} – ${fmtL(rb.high)}</span>` : ""}
+              ${eb ? `<span class="chip">Cost/yr: ${fmtL(eb.low)} – ${fmtL(eb.high)}</span>` : ""}
             </div>
           </div>
         </td></tr>`;
-    return `<tr class="data-row${optimal}" tabindex="0" onclick="toggleDetail(${r.year})" onkeydown="if(event.key==='Enter')toggleDetail(${r.year})">
-      <td>Year ${r.year}${r.year === optYear ? " ★" : ""}</td>
-      <td>${r.age_years.toFixed(1)} yr</td>
+    return `<tr class="data-row${r.year === opt ? " optimal-row" : ""}" tabindex="0" onclick="toggleDetail(${r.year})" onkeydown="if(event.key==='Enter')toggleDetail(${r.year})">
+      <td><b>${yearOf(r.year)}</b> <span class="muted">· ${r.year} yr</span> ${tags.join("")}</td>
+      <td>${Number(r.age_years).toFixed(0)} yrs</td>
       <td>${fmtL(r.annual_operating_cost)}</td>
       <td>${fmtL(r.depreciation_loss)}</td>
-      <td>${fmtL(r.annual_total_cost)}</td>
       <td>${fmtL(r.resale_value)}</td>
-      <td>${fmtL(r.euac)}</td>
+      <td><b>${fmtL(r.euac)}</b></td>
     </tr>${detail}`;
   }).join("");
 }
@@ -705,49 +852,74 @@ function setCostMode(mode) {
 
 function renderAssumptions(result) {
   const dev = result.device;
+  const rate = ((result.basis && result.basis.discount_rate) || 0.035) * 100;
   const items = [
-    ["Discount rate", "8.5% (≈ Indian FD / opportunity cost) — used for NPV & EUAC"],
-    ["Fuel inflation", "7% per year"],
-    ["Resale uncertainty band", "±20% around the expected estimate"],
-    ["Depreciation model", "Brand tier + kilometres + ownership + India cliffs (NCR diesel 10-yr / petrol 15-yr)"],
-    ["Insurance", "IRDAI IDV schedule, NCB build-up, zero-dep add-on"],
-    ["Sweet-spot range", "Years whose cost/yr is within 5% of the minimum"],
+    ["The advice", dev.is_owned
+      ? "We compare the cheapest yearly cost of keeping it (from now on) with the cheapest yearly cost of the replacement. Keep it while that's cheaper; replace it once it isn't."
+      : "For a new purchase, the cheapest time to sell is the year with the lowest average cost per year."],
+    ["Cost per year", `Value lost + running costs + the return your money could earn elsewhere, spread evenly over the years, in today's rupees (${rate.toFixed(1)}% real return: ~8.5% FD minus ~5% inflation).`],
+    ["What you've already lost", "Depreciation that has already happened is a sunk cost: it can't be recovered by keeping or selling, so the advice starts from what it's worth today."],
+    ["Fuel prices", "Shown rising ~7% a year in running costs. The advice uses today's prices, since any replacement burns fuel too."],
+    ["Useful life", dev.end_of_life_rule || "Based on typical lifespans."],
+    ["Uncertainty", "Resale estimates carry a ±20% range. Ranges shown are driven by that."],
   ];
+  if (dev.device_type === "car") {
+    items.push(["Value model", "Brand tier + kilometres + ownership + condition + model popularity + India ban cliffs (NCR diesel 10 yrs / petrol 15 yrs)."]);
+    items.push(["Insurance & maintenance", "IRDAI IDV schedule with no-claim bonus; servicing that rises after the warranty, plus tyres, battery and expected repairs."]);
+    if (dev.km_estimated) items.push(["Odometer", `Not entered, so estimated at ~${Math.round(dev.current_km).toLocaleString("en-IN")} km from age and monthly driving.`]);
+  } else if (dev.device_type === "phone") {
+    items.push(["Value model", "Depreciation by model tier (flagship / mid-range / budget), falling faster as software updates run out."]);
+    items.push(["Running costs", "Probability-weighted screen repair, a battery replacement around year 2, accessories and (optionally) your mobile plan."]);
+  }
   if (dev.on_road_breakdown) items.unshift(["On-road price", "Ex-showroom + state road tax + registration + insurance + handling + TCS"]);
   document.getElementById("assumptions-body").innerHTML =
-    `<dl>${items.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
-     <p class="validated-note">Model validated against Cars24/CarDekho sample — see <code>cli.py validate accuracy</code>.</p>`;
+    `<dl>${items.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+     <p class="validated-note">Car resale estimates are checked against sample used-car listings (<code>cli.py validate accuracy</code>). They're estimates, not quotes.</p>`;
 }
 
-// Lightweight hover tooltips for ⓘ affordances.
+// ── Tooltips (hover on desktop, tap on touch) ──────────────────────
+function showTip(el) {
+  let tip = document.getElementById("floating-tip");
+  if (!tip) {
+    tip = document.createElement("div");
+    tip.id = "floating-tip";
+    tip.setAttribute("role", "tooltip");
+    document.body.appendChild(tip);
+  }
+  tip.textContent = el.dataset.tip;
+  tip.style.display = "block";
+  const r = el.getBoundingClientRect();
+  const w = Math.min(280, window.innerWidth - 24);
+  tip.style.maxWidth = w + "px";
+  tip.style.top = (r.bottom + 6) + "px";
+  tip.style.left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12)) + "px";
+}
+function hideTip() {
+  const tip = document.getElementById("floating-tip");
+  if (tip) tip.style.display = "none";
+}
 function attachTooltips() {
   document.querySelectorAll(".info[data-tip]").forEach(el => {
-    el.onmouseenter = () => {
-      let tip = document.getElementById("floating-tip");
-      if (!tip) {
-        tip = document.createElement("div");
-        tip.id = "floating-tip";
-        document.body.appendChild(tip);
-      }
-      tip.textContent = el.dataset.tip;
-      tip.style.display = "block";
-      const r = el.getBoundingClientRect();
-      tip.style.top = (r.bottom + 6 + window.scrollY) + "px";
-      tip.style.left = Math.min(r.left, window.innerWidth - 280) + "px";
-    };
-    el.onmouseleave = () => {
-      const tip = document.getElementById("floating-tip");
-      if (tip) tip.style.display = "none";
-    };
+    el.onmouseenter = () => showTip(el);
+    el.onmouseleave = hideTip;
+    el.onfocus = () => showTip(el);
+    el.onblur = hideTip;
+    el.onclick = (e) => { e.stopPropagation(); showTip(el); };
   });
 }
+document.addEventListener("click", hideTip);
+document.addEventListener("scroll", hideTip, true);
 
 // ── Delete device ──────────────────────────────────────────────────
 async function deleteDevice(id) {
-  if (!confirm("Delete this device and all its analysis data?")) return;
-  const res = await fetch(`/api/devices/${id}`, { method: "DELETE" });
-  if (!res.ok) { alert("Could not delete device."); return; }
-
+  const d = _activeDevice;
+  if (!confirm(`Delete ${d ? deviceName(d) : "this device"}? This can't be undone.`)) return;
+  try {
+    await api(`/api/devices/${id}`, undefined, "DELETE");
+  } catch (e) {
+    alert("Couldn't delete: " + e.message);
+    return;
+  }
   goHome();
 }
 
@@ -756,6 +928,7 @@ function openAddModal(deviceType = null) {
   document.getElementById("modal-overlay").classList.remove("modal-hidden");
   document.getElementById("modal-step1").style.display = "";
   document.getElementById("modal-step2").style.display = "none";
+  document.getElementById("modal-title").textContent = "Add a device";
   if (deviceType) selectDeviceType(deviceType);
 }
 
@@ -771,318 +944,265 @@ function closeModal(event) {
 function backToStep1() {
   document.getElementById("modal-step1").style.display = "";
   document.getElementById("modal-step2").style.display = "none";
+  document.getElementById("modal-title").textContent = "Add a device";
 }
 
 async function selectDeviceType(type) {
   _selectedDeviceType = type;
   document.getElementById("modal-step1").style.display = "none";
   document.getElementById("modal-step2").style.display = "";
+  document.getElementById("modal-error").style.display = "none";
+  document.getElementById("modal-title").textContent = type === "car" ? "Add a car" : "Add a phone";
   await loadDeviceTypeFields(type);
+  const first = document.querySelector("#modal-fields input, #modal-fields select");
+  if (first) first.focus();
 }
 
-// ── Fetch field schema and render form ────────────────────────────
+function fieldHTML(field, cities) {
+  const name = field.key;
+  const label = esc(field.label || name.replace(/_/g, " "));
+  const req = field.required ? ` <span class="req">*</span>` : "";
+  const hint = field.hint ? `<div class="field-hint">${esc(field.hint)}</div>` : "";
+  const ph = esc(field.placeholder || "");
+  const id = `f-${name}`;
+  if (field.type === "checkbox") {
+    return `<div class="form-group checkbox"><label for="${id}"><input type="checkbox" id="${id}" name="${name}" ${field.default ? "checked" : ""}/> ${label}</label>${hint}</div>`;
+  }
+  if (field.type === "city") {
+    const def = String(field.default || "").toLowerCase();
+    return `<div class="form-group"><label for="${id}">${label}${req}</label>
+      <select id="${id}" name="${name}">${cities.map(c => `<option ${c.toLowerCase() === def ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>${hint}</div>`;
+  }
+  if (field.type === "select" || (field.options && field.options.length)) {
+    const opts = (field.options || []).map(o => {
+      const val = typeof o === "object" ? o.value : o;
+      const lbl = typeof o === "object" ? o.label : o;
+      return `<option value="${esc(val)}" ${String(val) === String(field.default) ? "selected" : ""}>${esc(lbl)}</option>`;
+    }).join("");
+    return `<div class="form-group"><label for="${id}">${label}${req}</label><select id="${id}" name="${name}">${opts}</select>${hint}</div>`;
+  }
+  const isNum = ["number", "float", "int"].includes(field.type);
+  return `<div class="form-group"><label for="${id}">${label}${req}</label>
+    <input id="${id}" type="${isNum ? "number" : "text"}" ${isNum ? 'inputmode="decimal" min="0" step="any"' : ""} name="${name}" placeholder="${ph}" ${field.required ? "required" : ""}/>${hint}</div>`;
+}
+
 async function loadDeviceTypeFields(deviceType) {
-  if (!_deviceTypeFields) {
-    const res = await fetch("/api/device/types");
-    _deviceTypeFields = await res.json();
-  }
-
+  if (!_deviceTypeFields) _deviceTypeFields = await api("/api/device/types");
   const schema = _deviceTypeFields[deviceType];
-  if (!schema) { document.getElementById("modal-fields").innerHTML = "<p>Unknown device type.</p>"; return; }
-
-  // For car brand dropdown, get reference data
-  let brands = [];
-  if (deviceType === "car") {
-    if (!_referenceData) {
-      const rr = await fetch("/api/reference");
-      _referenceData = await rr.json();
-    }
-    brands = _referenceData.brands.map(b => b.name).sort();
-  }
-
   const container = document.getElementById("modal-fields");
+  if (!schema) { container.innerHTML = "<p>Unknown device type.</p>"; return; }
 
-  // Always show brand + model at top
-  let html = `
-    <div class="form-group">
-      <label>Brand *</label>
-      ${deviceType === "car" && brands.length
-        ? `<select name="brand"><option value="">Select brand…</option>${brands.map(b => `<option>${b}</option>`).join("")}</select>`
-        : `<input type="text" name="brand" placeholder="e.g. Samsung" />`}
-    </div>
-    <div class="form-group">
-      <label>Model *</label>
-      <input type="text" name="model" placeholder="e.g. Galaxy S24" />
-    </div>
-  `;
-
-  // Add device-type-specific fields
-  for (const field of schema.fields) {
-    const name = field.key || field.name || "";
-    if (name === "brand" || name === "model") continue; // already rendered
-
-    const label = field.label || name.replace(/_/g, " ");
-    const type = field.type || "text";
-    const placeholder = field.placeholder || field.hint || "";
-    const required = field.required ? " *" : "";
-
-    if (type === "select" || (field.options && field.options.length)) {
-      const opts = (field.options || []).map(o => {
-        const val = typeof o === "object" ? o.value : o;
-        const lbl = typeof o === "object" ? o.label : o;
-        return `<option value="${val}">${lbl}</option>`;
-      }).join("");
-      html += `<div class="form-group"><label>${label}${required}</label><select name="${name}"><option value="">Select…</option>${opts}</select></div>`;
-    } else {
-      const inputType = (type === "number" || type === "float" || type === "int") ? "number" : "text";
-      const step = (type === "float") ? ' step="any"' : "";
-      html += `<div class="form-group"><label>${label}${required}</label><input type="${inputType}"${step} name="${name}" placeholder="${placeholder}" /></div>`;
-    }
+  let brands = schema.brand_suggestions || [];
+  let cities = [];
+  if (deviceType === "car") {
+    const ref = await referenceData();
+    brands = ref.brands.map(b => b.name).sort();
+    cities = ref.cities.slice().sort();
   }
 
-  // City dropdown for cars (from reference)
-  if (deviceType === "car" && _referenceData) {
-    const cities = _referenceData.cities.sort();
-    html += `<div class="form-group"><label>City</label><select name="city"><option value="">Select city…</option>${cities.map(c => `<option>${c}</option>`).join("")}</select></div>`;
-  }
-
-  container.innerHTML = html;
+  const basic = schema.fields.filter(f => (f.group || "basic") === "basic");
+  const more = schema.fields.filter(f => f.group === "more");
+  container.innerHTML = `
+    <div class="form-row">
+      <div class="form-group"><label for="f-brand">Brand <span class="req">*</span></label>
+        <input id="f-brand" name="brand" list="brand-list" placeholder="e.g. ${deviceType === "car" ? "Hyundai" : "Samsung"}" autocomplete="off" required />
+        <datalist id="brand-list">${brands.map(b => `<option value="${esc(b)}">`).join("")}</datalist></div>
+      <div class="form-group"><label for="f-model">Model <span class="req">*</span></label>
+        <input id="f-model" name="model" placeholder="${esc(schema.model_placeholder || "")}" autocomplete="off" required /></div>
+    </div>
+    ${basic.map(f => fieldHTML(f, cities)).join("")}
+    ${more.length ? `<details class="more-fields"><summary>More details (optional)</summary>${more.map(f => fieldHTML(f, cities)).join("")}</details>` : ""}`;
 }
 
-// ── Save device ────────────────────────────────────────────────────
 async function saveDevice() {
   if (!_selectedDeviceType) return;
+  const errBox = document.getElementById("modal-error");
+  const showErr = (msg) => { errBox.textContent = msg; errBox.style.display = ""; };
+  errBox.style.display = "none";
 
-  const fields = document.getElementById("modal-fields");
-  const inputs = fields.querySelectorAll("input, select");
   const payload = { device_type: _selectedDeviceType };
-
-  for (const inp of inputs) {
-    const name = inp.name;
-    if (!name) continue;
+  for (const inp of document.getElementById("modal-fields").querySelectorAll("input[name], select[name]")) {
+    if (inp.type === "checkbox") { payload[inp.name] = inp.checked; continue; }
     const raw = inp.value.trim();
     if (!raw) continue;
-    const num = parseFloat(raw);
-    payload[name] = isNaN(num) ? raw : num;
+    const numeric = inp.type === "number" || (inp.tagName === "SELECT" && /^\d+(\.\d+)?$/.test(raw));
+    payload[inp.name] = numeric ? parseFloat(raw) : raw;
   }
 
-  if (!payload.brand || !payload.model) {
-    alert("Brand and Model are required.");
-    return;
-  }
+  if (!payload.brand || !payload.model) return showErr("Enter the brand and model.");
+  if (!(payload.purchase_price > 0)) return showErr("Enter the price you paid.");
+  if (payload.current_age_years === undefined) return showErr("Enter how old it is (0 if it's new).");
+  if (payload.current_age_years < 0 || payload.current_age_years > 40) return showErr("Age should be between 0 and 40 years.");
 
   const btn = document.getElementById("save-device-btn");
   btn.textContent = "Saving…";
   btn.disabled = true;
-
   try {
-    const res = await fetch("/api/devices", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (!res.ok) { alert("Could not save device."); return; }
-    const newDevice = await res.json();
+    const dev = await api("/api/devices", payload);
+    // Cache an analysis right away so the dashboard shows advice.
+    try { await api(`/api/devices/${dev.id}/analyse`, { holding_years: 5 }); } catch (e) { /* shown on open */ }
     closeAddModal();
     await loadDevices();
-    selectDevice(newDevice.id);
+    selectDevice(dev.id);
+  } catch (e) {
+    showErr(e.message);
   } finally {
-    btn.textContent = "Save Device";
+    btn.textContent = "Save device";
     btn.disabled = false;
   }
 }
 
-// ── Compare & Switch view ──────────────────────────────────────────
-let _compareDevices = [];      // all stored device records
-let _compareSelection = [];    // ordered selected ids (first = current)
+// ── Compare & Switch ───────────────────────────────────────────────
+let _compareSelection = [];    // ordered ids (first = the one you own)
 let _compareChart = null;
 const CMP_PALETTE = ["#c0744f", "#7f9b78", "#d6a25c", "#c58a86", "#b08968", "#9a8c6a"];
 
 async function openCompare(preselect = null) {
-  // hide other panels
-  document.getElementById("empty-state").style.display = "none";
-  document.getElementById("home-panel").style.display = "none";
-  document.getElementById("device-panel").style.display = "none";
-  document.getElementById("scrappage-panel").style.display = "none";
-  document.getElementById("compare-panel").style.display = "";
-  setNav("compare");
-
-  const res = await fetch("/api/devices");
-  _compareDevices = (await res.json()).devices || [];
-  // honour preselected ids (from dashboard multi-select), else clear
+  _activeDeviceId = null;
+  destroyCharts();
+  showPanel("compare-panel", "compare");
+  await loadDevices();
   _compareSelection = Array.isArray(preselect)
-    ? preselect.filter(id => _compareDevices.some(d => d.id === id))
-    : [];
+    ? preselect.filter(id => _allDevices.some(d => d.id === id)) : [];
   renderComparePicker();
-
-  // holding-period slider is live — any change re-runs automatically
-  const slider = document.getElementById("cmp-holding-slider");
-  slider.oninput = (e) => {
-    document.getElementById("cmp-holding-label").textContent = e.target.value;
-    scheduleCompare();
-  };
-
-  refreshCompare();   // render immediately if 2+ are selected
-}
-let _cmpTimer = null;
-
-function scheduleCompare() {
-  clearTimeout(_cmpTimer);
-  _cmpTimer = setTimeout(refreshCompare, 220);
+  refreshCompare();
 }
 
-// Single reactive entry point: runs the comparison when 2+ cars are picked,
-// otherwise shows a gentle prompt. No button needed.
-function refreshCompare() {
-  const results = document.getElementById("compare-results");
-  const hint = document.getElementById("compare-hint");
-  if (_compareSelection.length >= 2) {
-    if (hint) hint.style.display = "none";
-    runCompare();
-  } else {
-    results.style.display = "none";
-    if (hint) {
-      hint.style.display = "";
-      hint.textContent = _compareSelection.length === 1
-        ? "Pick one more car to compare."
-        : "Pick two or more cars above to compare them.";
-    }
-  }
-}
-
-function closeCompare() {
-  if (_compareChart) { _compareChart.destroy(); _compareChart = null; }
-  if (_activeDeviceId) {
-    document.getElementById("compare-panel").style.display = "none";
-    document.getElementById("device-panel").style.display = "";
-  } else {
-    goHome();
-  }
+function compareType() {
+  const first = _allDevices.find(d => d.id === _compareSelection[0]);
+  return first ? first.device_type : null;
 }
 
 function renderComparePicker() {
   const el = document.getElementById("compare-picker");
-  if (!_compareDevices.length) {
-    el.innerHTML = `<span class="hint-inline">No saved cars yet — add some first.</span>`;
+  if (!_allDevices.length) {
+    el.innerHTML = `<span class="hint-inline">No saved devices yet. Add a couple first.</span>`;
     return;
   }
-  el.innerHTML = _compareDevices.map(d => {
+  const type = compareType();
+  el.innerHTML = _allDevices.map(d => {
     const idx = _compareSelection.indexOf(d.id);
-    const sel = idx >= 0 ? " selected" : "";
-    const order = idx >= 0 ? `<span class="order">${idx + 1}</span>` : "";
-    return `<span class="cmp-chip${sel}" onclick="toggleCompare('${d.id}')">
-      ${order}${deviceIcon(d.device_type)} ${d.brand} ${d.model}</span>`;
+    const disabled = type && d.device_type !== type;
+    const age = parseFloat((d.fields || {}).current_age_years || 0);
+    return `<button class="cmp-chip${idx >= 0 ? " selected" : ""}${disabled ? " disabled" : ""}" ${disabled ? "disabled" : ""}
+        onclick="toggleCompare('${d.id}')" title="${disabled ? "Compare devices of the same kind" : ""}">
+      ${idx >= 0 ? `<span class="order">${idx === 0 ? "now" : idx}</span>` : ""}${deviceIcon(d.device_type)} ${esc(deviceName(d))}
+      <span class="muted">${age > 0 ? `${age}y` : "new"}</span></button>`;
   }).join("");
 }
 
 function toggleCompare(id) {
   const i = _compareSelection.indexOf(id);
   if (i >= 0) _compareSelection.splice(i, 1);
-  else { if (_compareSelection.length >= 6) return; _compareSelection.push(id); }
+  else if (_compareSelection.length < 6) _compareSelection.push(id);
   renderComparePicker();
-  scheduleCompare();   // fully reactive — no button
+  refreshCompare();
 }
 
-async function runCompare() {
-  if (_compareSelection.length < 2) return;
-  const years = parseInt(document.getElementById("cmp-holding-slider").value, 10);
-  const dot = document.getElementById("cmp-live-dot");
-  const txt = document.getElementById("cmp-live-text");
-  if (dot) dot.classList.add("busy");
-  if (txt) txt.textContent = "Updating…";
-
-  try {
-    const results = [];
-    for (const id of _compareSelection) {
-      const rec = _compareDevices.find(d => d.id === id);
-      const payload = Object.assign({}, rec.fields, {
-        device_type: rec.device_type, brand: rec.brand, model: rec.model, holding_years: years,
-      });
-      const r = await fetch("/api/device/tco", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
-      });
-      results.push({ rec, tco: await r.json() });
-    }
-    document.getElementById("compare-results").style.display = "";
-    renderCompareChart(results, years);
-    renderCompareTable(results);
-    renderSwitchInsight(results);
-    attachTooltips();
-  } finally {
-    if (dot) dot.classList.remove("busy");
-    if (txt) txt.textContent = "Live";
+function refreshCompare() {
+  const results = document.getElementById("compare-results");
+  const hint = document.getElementById("compare-hint");
+  if (_compareSelection.length >= 2) {
+    hint.style.display = "none";
+    runCompare();
+  } else {
+    results.style.display = "none";
+    hint.style.display = "";
+    hint.textContent = _compareSelection.length === 1
+      ? "Now pick what you might switch to."
+      : "Pick the device you own, then one or more you might switch to.";
   }
 }
 
-function renderCompareChart(results, years) {
-  const labels = Array.from({ length: years }, (_, i) => `Yr ${i + 1}`);
+let _cmpSeq = 0;
+async function runCompare() {
+  const seq = ++_cmpSeq;
+  const recs = _compareSelection.map(id => _allDevices.find(d => d.id === id));
+  const payloadFor = (rec, extra) => Object.assign({}, rec.fields, {
+    device_type: rec.device_type, brand: rec.brand, model: rec.model, holding_years: 5,
+  }, extra || {});
+  try {
+    const tcos = await Promise.all(recs.map(rec => api("/api/device/tco", payloadFor(rec))));
+    const current = recs[0];
+    const owned = parseFloat((current.fields || {}).current_age_years || 0) > 0;
+    const decisions = owned
+      ? await Promise.all(recs.slice(1).map(c => api("/api/device/tco", payloadFor(current, { replacement_id: c.id })).then(r => r.decision)))
+      : [];
+    if (seq !== _cmpSeq) return;
+    const results = recs.map((rec, i) => ({ rec, tco: tcos[i] }));
+    document.getElementById("compare-results").style.display = "";
+    renderSwitchInsight(results, decisions);
+    renderCompareChart(results);
+    renderCompareTable(results);
+    attachTooltips();
+  } catch (e) {
+    document.getElementById("switch-insight").innerHTML = `<div class="error-banner">Couldn't compare: ${esc(e.message)}</div>`;
+  }
+}
+
+function renderCompareChart(results) {
+  const n = Math.max(...results.map(r => r.tco.euac.length));
+  const labels = Array.from({ length: n }, (_, i) => String(yearOf(i + 1)));
   if (_compareChart) _compareChart.destroy();
   _compareChart = new Chart(document.getElementById("compare-chart"), {
     type: "line",
     data: {
       labels,
-      datasets: results.map((r, i) => {
-        const optY = r.tco.optimal_hold_year;
-        return {
-          label: `${r.rec.brand} ${r.rec.model}`,
-          data: r.tco.euac,
-          borderColor: CMP_PALETTE[i % CMP_PALETTE.length],
-          backgroundColor: "transparent",
-          borderWidth: 2.5, tension: 0.3,
-          pointRadius: r.tco.euac.map((_, yi) => yi + 1 === optY ? 6 : 3),
-          pointBackgroundColor: CMP_PALETTE[i % CMP_PALETTE.length],
-        };
-      }),
+      datasets: results.map((r, i) => ({
+        label: deviceName(r.rec) + (i === 0 ? " (yours)" : ""),
+        data: r.tco.euac,
+        borderColor: CMP_PALETTE[i % CMP_PALETTE.length],
+        backgroundColor: CMP_PALETTE[i % CMP_PALETTE.length],
+        borderWidth: 2.5, tension: 0.3,
+        pointRadius: r.tco.euac.map((_, yi) => yi + 1 === r.tco.optimal_hold_year ? 6 : 2),
+      })),
     },
-    options: lineOpts("Cost per year"),
+    options: lineOpts(),
   });
 }
 
 function renderCompareTable(results) {
   document.getElementById("compare-tbody").innerHTML = results.map((r, i) => {
     const dev = r.tco.device;
-    const dot = `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${CMP_PALETTE[i % CMP_PALETTE.length]};margin-right:6px"></span>`;
-    const tag = i === 0 ? ' <span class="hint-inline">(current)</span>' : "";
+    const dot = `<span class="dot" style="background:${CMP_PALETTE[i % CMP_PALETTE.length]}"></span>`;
+    const tag = i === 0 ? ' <span class="hint-inline">(yours)</span>' : "";
     return `<tr>
-      <td>${dot}${dev.brand} ${dev.model}${tag}</td>
+      <td>${dot}${esc(deviceName(r.rec))}${tag}</td>
       <td>${fmtL(dev.purchase_price)}</td>
       <td>${fmtL(dev.market_value_now)}</td>
-      <td>Year ${r.tco.optimal_hold_year}</td>
-      <td>${fmtL(r.tco.optimal_euac)}</td>
+      <td>${plural(r.tco.optimal_hold_year, "yr")}</td>
+      <td>${fmtL(r.tco.optimal_euac)}/yr</td>
     </tr>`;
   }).join("");
 }
 
-function renderSwitchInsight(results) {
-  const current = results[0];
+function renderSwitchInsight(results, decisions) {
+  const cur = deviceName(results[0].rec);
   const cards = [];
-  // cheapest overall
-  const cheapest = results.reduce((a, b) => b.tco.optimal_euac < a.tco.optimal_euac ? b : a);
-  cards.push(`<div class="switch-card">Lowest cost per year: <strong>${cheapest.rec.brand} ${cheapest.rec.model}</strong>
-    at ${fmtL(cheapest.tco.optimal_euac)}/yr (sell around year ${cheapest.tco.optimal_hold_year}).</div>`);
-
-  // for each candidate vs current, find first year its EUAC dips below current's
-  for (let i = 1; i < results.length; i++) {
-    const cand = results[i];
-    const n = Math.min(current.tco.euac.length, cand.tco.euac.length);
-    let crossover = null;
-    for (let y = 0; y < n; y++) {
-      if (cand.tco.euac[y] < current.tco.euac[y]) { crossover = y + 1; break; }
-    }
-    const cur = current.rec.brand + " " + current.rec.model;
-    const nw = cand.rec.brand + " " + cand.rec.model;
-    if (crossover) {
-      cards.push(`<div class="switch-card">Switching from <strong>${cur}</strong> to <strong>${nw}</strong>:
-        ${nw} becomes the cheaper car to be holding from <strong>year ${crossover}</strong> onward.</div>`);
-    } else {
-      cards.push(`<div class="switch-card">Switching from <strong>${cur}</strong> to <strong>${nw}</strong>:
-        ${cur} stays cheaper per year across the whole window — no payoff to switching.</div>`);
-    }
+  if (decisions.length) {
+    decisions.forEach((d, i) => {
+      const cand = deviceName(results[i + 1].rec);
+      let cls = "keep", text;
+      if (d.reason === "end_of_life") {
+        cls = "sell"; text = `Your <strong>${esc(cur)}</strong> is past its useful life, so switching to <strong>${esc(cand)}</strong> now makes sense.`;
+      } else if (d.verdict === "replace_now") {
+        cls = "sell"; text = `<strong>Switch to the ${esc(cand)} now.</strong> It costs ${fmtL(d.replacement_cost_per_year)}/yr vs ${fmtL(d.current_cost_per_year)}/yr to keep your ${esc(cur)}, saving about ${fmtL(-d.yearly_saving_by_keeping)} a year.`;
+      } else if (d.sell_in_years != null) {
+        text = `<strong>Keep your ${esc(cur)} ~${plural(d.sell_in_years, "more year")}</strong>, then switch to the ${esc(cand)} (around ${yearOf(d.sell_in_years)}).`;
+      } else {
+        text = `<strong>Keep your ${esc(cur)}.</strong> Switching to the ${esc(cand)} (${fmtL(d.replacement_cost_per_year)}/yr) costs more than keeping yours (${fmtL(d.current_cost_per_year)}/yr) for the rest of its life.`;
+      }
+      cards.push(`<div class="switch-card ${cls}">${text}</div>`);
+    });
+  } else {
+    const cheapest = results.reduce((a, b) => b.tco.optimal_euac < a.tco.optimal_euac ? b : a);
+    cards.push(`<div class="switch-card">Cheapest to own: <strong>${esc(deviceName(cheapest.rec))}</strong> at about ${fmtL(cheapest.tco.optimal_euac)}/yr if kept ~${plural(cheapest.tco.optimal_hold_year, "year")}.
+      <span class="hint-inline">Pick a device you already own first to get keep-or-switch advice.</span></div>`);
   }
   document.getElementById("switch-insight").innerHTML = cards.join("");
 }
 
-// ── Scrappage check (acquisition wedge) ─────────────────────────────
+// ── Scrappage check ────────────────────────────────────────────────
 const URGENCY = {
   critical: { cls: "urg-critical", icon: "🛑" },
   high:     { cls: "urg-high",     icon: "⚠️" },
@@ -1091,79 +1211,101 @@ const URGENCY = {
 };
 
 async function openScrappage() {
-  ["home-panel", "device-panel", "compare-panel", "empty-state"].forEach(id =>
-    document.getElementById(id).style.display = "none");
-  document.getElementById("scrappage-panel").style.display = "";
-  setNav("scrap");
-  // populate city dropdown from reference
-  if (!_referenceData) { _referenceData = await (await fetch("/api/reference")).json(); }
+  _activeDeviceId = null;
+  destroyCharts();
+  showPanel("scrappage-panel", "scrap");
+  const [ref] = await Promise.all([referenceData(), loadDevices()]);
   const sel = document.getElementById("sc-city");
-  if (sel && !sel.options.length) {
-    sel.innerHTML = _referenceData.cities.slice().sort()
-      .map(c => `<option ${c.toLowerCase() === "delhi" ? "selected" : ""}>${c}</option>`).join("");
+  if (!sel.options.length) {
+    sel.innerHTML = ref.cities.slice().sort()
+      .map(c => `<option ${c.toLowerCase() === "delhi" ? "selected" : ""}>${esc(c)}</option>`).join("");
   }
+  const cars = _allDevices.filter(d => d.device_type === "car");
+  document.getElementById("sc-saved-wrap").style.display = cars.length ? "" : "none";
+  document.getElementById("sc-saved").innerHTML = `<option value="">Enter a car below…</option>` +
+    cars.map(d => `<option value="${d.id}">${esc(deviceName(d))}</option>`).join("");
+  if (cars.length === 1) { document.getElementById("sc-saved").value = cars[0].id; prefillScrappage(cars[0].id); return; }
   document.getElementById("scrappage-result").innerHTML =
-    `<div class="hint-inline" style="padding:20px 4px">Enter your car above and hit Check.</div>`;
+    `<div class="hint-inline pad">Enter a car above and tap Check.</div>`;
+}
+
+function prefillScrappage(id) {
+  const d = _allDevices.find(x => x.id === id);
+  if (!d) return;
+  const f = d.fields || {};
+  setVal("sc-brand", d.brand);
+  setVal("sc-model", d.model);
+  setVal("sc-price", f.original_ex_showroom || f.purchase_price || "");
+  setVal("sc-fuel", ["diesel", "petrol", "cng"].includes(f.fuel_type) ? f.fuel_type : "petrol");
+  const city = String(f.city || "Delhi").toLowerCase();
+  const sel = document.getElementById("sc-city");
+  const opt = Array.from(sel.options).find(o => o.value.toLowerCase() === city);
+  if (opt) sel.value = opt.value;
+  setVal("sc-age", f.current_age_years || 0);
+  setVal("sc-km", f.current_km > 0 ? f.current_km : "");
+  runScrappage();
 }
 
 async function runScrappage() {
+  const brand = document.getElementById("sc-brand").value.trim();
+  const price = parseFloat(document.getElementById("sc-price").value);
+  const out = document.getElementById("scrappage-result");
+  if (!brand || !(price > 0)) {
+    out.innerHTML = `<div class="error-banner">Enter at least the brand and the price when new.</div>`;
+    return;
+  }
   const payload = {
-    brand: document.getElementById("sc-brand").value || "Maruti",
-    model: document.getElementById("sc-model").value,
-    original_price: parseFloat(document.getElementById("sc-price").value) || 1000000,
+    brand, model: document.getElementById("sc-model").value.trim(),
+    original_price: price,
     fuel_type: document.getElementById("sc-fuel").value,
     city: document.getElementById("sc-city").value,
     current_age_years: parseFloat(document.getElementById("sc-age").value) || 0,
     current_km: parseFloat(document.getElementById("sc-km").value) || 0,
   };
-  const o = await (await fetch("/api/car/scrappage", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
-  })).json();
-  document.getElementById("scrappage-result").innerHTML = scrappageCardHTML(o, true);
-  attachTooltips();
+  try {
+    const o = await api("/api/car/scrappage", payload);
+    out.innerHTML = scrappageCardHTML(o, true);
+  } catch (e) {
+    out.innerHTML = `<div class="error-banner">Couldn't check: ${esc(e.message)}</div>`;
+  }
 }
 
 function scrappageCardHTML(o, full) {
   const u = URGENCY[o.urgency] || URGENCY.low;
   const timeline = o.expired
-    ? `<span class="sc-big">Past the ${o.ban_age}-yr limit</span>`
-    : `<span class="sc-big">${o.years_to_ban} yrs</span> <span class="sc-sub">(${o.months_to_ban} months) to the limit</span>`;
+    ? `<span class="sc-big">Past the ${o.ban_age}-year limit</span>`
+    : `<span class="sc-big">${o.years_to_ban} yrs</span> <span class="sc-sub">(${o.months_to_ban} months) to the limit, around ${yearOf(o.years_to_ban)}</span>`;
   const numbers = full ? `
     <div class="sc-numbers">
-      <div><div class="sc-n-label">Value now</div><div class="sc-n-val">${fmtL(o.value_now)}</div></div>
-      <div><div class="sc-n-label">Near the ban</div><div class="sc-n-val">${fmtL(o.value_near_ban)}</div></div>
-      <div><div class="sc-n-label">Scrap value</div><div class="sc-n-val">${fmtL(o.scrap_value)}</div></div>
-      ${o.monthly_bleed > 0 ? `<div><div class="sc-n-label">Bleeding</div><div class="sc-n-val">${fmtL(o.monthly_bleed)}/mo</div></div>` : ""}
-    </div>` : "";
+      <div><div class="sc-n-label">Worth now</div><div class="sc-n-val">${fmtL(o.value_now)}</div></div>
+      <div><div class="sc-n-label">Just before the limit</div><div class="sc-n-val">${fmtL(o.value_near_ban)}</div></div>
+      <div><div class="sc-n-label">As scrap</div><div class="sc-n-val">${fmtL(o.scrap_value)}</div></div>
+      ${o.monthly_bleed > 0 ? `<div><div class="sc-n-label">Value lost per month</div><div class="sc-n-val">${fmtL(o.monthly_bleed)}</div></div>` : ""}
+    </div>
+    ${o.km_estimated ? `<div class="hint-inline">Assumes ~${Math.round(o.km_used).toLocaleString("en-IN")} km on the odometer.</div>` : ""}` : "";
   return `<div class="scrappage-card ${u.cls}">
-    <div class="sc-head">${u.icon} <strong>${o.rule}</strong></div>
+    <div class="sc-head">${u.icon} <strong>${esc(o.rule)}</strong></div>
     <div class="sc-timeline">${timeline}</div>
-    <div class="sc-verdict">${o.verdict}</div>
+    <div class="sc-verdict">${esc(o.verdict)}</div>
     ${numbers}
   </div>`;
 }
 
-// Banner inside device detail when a saved car is near its end-of-life.
+// Banner inside device detail when a saved car is near its end of life.
 async function renderScrappageBanner(device) {
   const el = document.getElementById("scrappage-banner");
   if (!el) return;
-  el.innerHTML = "";
-  if (device.device_type !== "car") return;
-  const f = device.fields || {};
+  if (device.device_type !== "car") { el.innerHTML = ""; return; }
+  const p = currentControlPayload();
   const payload = {
     brand: device.brand, model: device.model,
-    original_price: f.original_ex_showroom || f.purchase_price || 0,
-    fuel_type: f.fuel_type || "petrol", city: f.city || "",
-    current_age_years: f.current_age_years || 0, current_km: f.current_km || 0,
-    num_owners: f.num_owners || 1,
+    original_price: p.original_ex_showroom || p.purchase_price || 0,
+    fuel_type: p.fuel_type || "petrol", city: p.city || "",
+    current_age_years: p.current_age_years || 0, current_km: p.current_km || 0,
+    num_owners: p.num_owners || 1,
   };
   try {
-    const o = await (await fetch("/api/car/scrappage", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
-    })).json();
-    // Only surface when it actually matters.
-    if (o.urgency === "high" || o.urgency === "critical") {
-      el.innerHTML = scrappageCardHTML(o, false);
-    }
-  } catch (e) { /* non-fatal */ }
+    const o = await api("/api/car/scrappage", payload);
+    el.innerHTML = (o.urgency === "high" || o.urgency === "critical") ? scrappageCardHTML(o, false) : "";
+  } catch (e) { el.innerHTML = ""; }
 }

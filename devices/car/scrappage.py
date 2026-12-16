@@ -14,7 +14,7 @@ and the same NCR city list the cliff factor uses.
 
 from typing import Optional
 
-from .depreciation import calculate_resale_value
+from .depreciation import calculate_resale_value, estimate_odometer
 
 # Same NCR set used by india_cliff_factor (kept in sync).
 NCR_CITIES = {
@@ -23,6 +23,27 @@ NCR_CITIES = {
 }
 
 # Typical scrap realisation by rough segment of original price (INR).
+# Useful life from new where no hard ban applies: registration can be renewed
+# after 15 years for 5 more (with a green tax), so plan on ~20 years at most.
+UNRESTRICTED_LIFE_AGE = 20
+
+
+def end_of_life(fuel_type: str = "petrol", city: str = "") -> tuple:
+    """
+    (age, rule) at which the car must leave the road where it's registered.
+
+    NCR bans are hard limits. Elsewhere the 15-year NGT rule means
+    re-registration with a green tax, so cars can stay on the road longer.
+    """
+    fuel = (fuel_type or "petrol").lower().strip()
+    is_ncr = (city or "").lower().strip() in NCR_CITIES
+    if is_ncr and fuel == "diesel":
+        return 10, "NCR diesel 10-year ban"
+    if is_ncr and fuel in ("petrol", "cng"):
+        return 15, "NCR petrol/CNG 15-year ban"
+    return UNRESTRICTED_LIFE_AGE, "NGT 15-year re-registration rule (rest of India)"
+
+
 def _scrap_value(original_price: float) -> float:
     # End-of-life scrap is weight-based, not value-based: ~15k-90k typical.
     if original_price >= 2_000_000:
@@ -62,15 +83,14 @@ def scrappage_outlook(
     fuel = (fuel_type or "petrol").lower().strip()
     city_l = (city or "").lower().strip()
     is_ncr = city_l in NCR_CITIES
+    current_km, km_estimated = estimate_odometer(current_age_years, current_km, annual_km)
     annual_km = annual_km if annual_km else (current_km / current_age_years if current_age_years > 0 else 12000.0)
 
-    # Determine the binding end-of-life rule.
-    if is_ncr and fuel == "diesel":
-        ban_age, rule = 10, "NCR diesel 10-year ban"
-    elif is_ncr and fuel in ("petrol", "cng"):
-        ban_age, rule = 15, "NCR petrol/CNG 15-year ban"
-    else:
-        ban_age, rule = 15, "NGT 15-year re-registration rule (rest of India)"
+    # Determine the binding end-of-life rule. Outside NCR the timeline is
+    # measured to the 15-year re-registration point, where the pressure starts.
+    ban_age, rule = end_of_life(fuel, city_l)
+    if not is_ncr:
+        ban_age = 15
 
     years_to_ban = round(ban_age - current_age_years, 1)
     months_to_ban = int(round(years_to_ban * 12))
@@ -121,4 +141,6 @@ def scrappage_outlook(
         "monthly_bleed": monthly_bleed,
         "urgency": urgency,
         "verdict": verdict,
+        "km_used": round(current_km),
+        "km_estimated": km_estimated,
     }

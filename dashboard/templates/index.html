@@ -2,24 +2,35 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f1ea" />
   <title>Asset TCO Tracker</title>
   <link rel="stylesheet" href="/static/css/style.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script>
+    // Apply the saved theme before first paint (no flash of the wrong theme).
+    (function () {
+      var saved = localStorage.getItem('theme') ||
+        (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    })();
+  </script>
 </head>
 <body>
 
 <!-- ── Top bar ─────────────────────────────────────────────────── -->
 <header id="topbar">
-  <span class="app-title">Asset TCO Tracker</span>
-  <button id="compare-nav-btn" onclick="openCompare()">⇄ Compare &amp; Switch</button>
-  <button id="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light mode">🌙</button>
+  <button class="app-title" onclick="goHome()" aria-label="Go to dashboard">Asset TCO Tracker</button>
+  <div class="topbar-actions">
+    <button id="compare-nav-btn" onclick="openCompare()">⇄ Compare &amp; Switch</button>
+    <button id="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light mode" aria-label="Toggle dark mode">🌙</button>
+  </div>
 </header>
 
 <!-- ── Main layout ────────────────────────────────────────────── -->
 <div id="layout">
 
-  <!-- Sidebar -->
+  <!-- Sidebar (tablet & desktop) -->
   <aside id="sidebar">
     <nav id="side-nav">
       <button class="nav-item active" data-nav="home" onclick="goHome()"><span class="nav-ic">🏠</span> Home</button>
@@ -27,10 +38,8 @@
       <button class="nav-item" data-nav="scrap" onclick="openScrappage()"><span class="nav-ic">🛢️</span> Scrappage Check</button>
     </nav>
 
-    <span class="sidebar-section-label">RECENT</span>
-    <div id="device-list">
-      <!-- populated by JS -->
-    </div>
+    <span class="sidebar-section-label">YOUR DEVICES</span>
+    <div id="device-list"></div>
 
     <div id="sidebar-footer">
       <button id="add-device-btn" onclick="openAddModal()">+ Add Device</button>
@@ -40,187 +49,128 @@
   <!-- Main panel -->
   <main id="main">
 
-    <!-- Compare & Switch view -->
-    <div id="compare-panel" style="display:none">
-      <div id="device-header">
-        <div>
-          <div id="device-title">⇄ Compare &amp; Switch</div>
-          <div id="device-subtitle">Pick a current car and one or more candidates to see how their cost-per-year compares — and when switching pays off.</div>
-        </div>
-        <button class="btn-danger" onclick="closeCompare()">Close</button>
-      </div>
-
-      <div id="analysis-controls">
-        <div class="control-group">
-          <label>Cars to compare <span class="hint-inline">first selected = your current car</span></label>
-          <div id="compare-picker"></div>
-        </div>
-        <div class="control-group" style="max-width:240px">
-          <label>Holding Period: <strong id="cmp-holding-label">8</strong> years</label>
-          <input type="range" id="cmp-holding-slider" min="1" max="15" value="8" />
-        </div>
-        <div class="control-group live-status" style="flex:0 0 auto">
-          <span id="cmp-live-dot" class="live-dot"></span> <span id="cmp-live-text">Live</span>
-        </div>
-      </div>
-
-      <div id="compare-hint" class="compare-hint">Pick two or more cars above to compare them.</div>
-
-      <div id="compare-results" style="display:none">
-        <div id="switch-insight"></div>
-        <h3 class="section-heading">Cost per year of owning — all cars overlaid
-          <span class="info" data-tip="Each line is a car's EUAC (true annualised cost) across years. Lower = cheaper to own. Where one line drops below another, that car becomes the cheaper choice to be holding.">ⓘ</span>
-        </h3>
-        <div class="chart-container"><canvas id="compare-chart"></canvas></div>
-        <h3 class="section-heading">Side-by-side</h3>
-        <div class="table-wrap">
-          <table id="compare-table">
-            <thead><tr><th>Car</th><th>Outflow</th><th>Value now</th><th>Optimal yr</th><th>Cost/yr at optimal</th></tr></thead>
-            <tbody id="compare-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- Scrappage check (acquisition wedge) -->
-    <div id="scrappage-panel" style="display:none">
-      <div id="device-header">
-        <div>
-          <div id="device-title">🛢️ Should you sell before the ban?</div>
-          <div id="device-subtitle">Diesel cars can't be re-registered after 10 years in Delhi-NCR (petrol: 15). Check where your car stands.</div>
-        </div>
-        <button class="btn-danger" onclick="goHome()">Close</button>
-      </div>
-
-      <div id="analysis-controls">
-        <div class="control-row">
-          <div class="control-group control-narrow"><label>Brand</label><input id="sc-brand" placeholder="e.g. Hyundai" /></div>
-          <div class="control-group control-narrow"><label>Model</label><input id="sc-model" placeholder="e.g. Creta" /></div>
-          <div class="control-group control-narrow"><label>Ex-showroom (₹)</label><input id="sc-price" type="number" placeholder="1200000" /></div>
-          <div class="control-group control-narrow"><label>Fuel</label>
-            <select id="sc-fuel"><option value="diesel">Diesel</option><option value="petrol">Petrol</option><option value="cng">CNG</option></select></div>
-        </div>
-        <div class="control-row">
-          <div class="control-group control-narrow"><label>City</label><select id="sc-city"></select></div>
-          <div class="control-group control-narrow"><label>Age (years)</label><input id="sc-age" type="number" value="8" /></div>
-          <div class="control-group control-narrow"><label>Odometer (km)</label><input id="sc-km" type="number" placeholder="120000" /></div>
-          <button class="btn-primary" onclick="runScrappage()">Check</button>
-        </div>
-      </div>
-
-      <div id="scrappage-result"></div>
-    </div>
-
     <!-- Home dashboard -->
-    <div id="home-panel" style="display:none">
-      <div id="device-header">
+    <section id="home-panel" class="panel" style="display:none">
+      <div class="panel-header">
         <div>
-          <div id="device-title">Dashboard</div>
-          <div id="device-subtitle">Your tracked devices and recent analyses.</div>
+          <h1 class="panel-title">Dashboard</h1>
+          <div class="panel-subtitle">Should you keep what you own, or replace it? Open a device to see.</div>
         </div>
-        <button class="btn-primary" onclick="openAddModal()">+ Add device</button>
+        <button class="btn-primary hide-mobile" onclick="openAddModal()">+ Add device</button>
       </div>
-      <div class="stat-row" id="home-stats"></div>
-      <h3 class="section-heading">Your devices <span class="hint-inline">tick cards to compare</span></h3>
+      <div class="stat-row compact" id="home-stats"></div>
+      <h2 class="section-heading">Your devices <span class="hint-inline" id="home-compare-hint">tick two of the same kind to compare</span></h2>
       <div id="home-toolbar"></div>
       <div id="home-cards" class="home-grid"></div>
-      <h3 class="section-heading">Recent analyses</h3>
-      <div id="home-recent"></div>
-    </div>
+    </section>
 
-    <div id="empty-state" style="display:none">
-      <div class="empty-icon">📦</div>
-      <h2>No device selected</h2>
-      <p>Add a device or pick one from the sidebar to see its Total Cost of Ownership analysis.</p>
-      <button class="btn-primary" onclick="openAddModal()">+ Add your first device</button>
-    </div>
-
-    <div id="device-panel" style="display:none">
-      <div id="device-header">
+    <!-- Device detail -->
+    <section id="device-panel" class="panel" style="display:none">
+      <div class="panel-header">
         <div>
-          <div id="device-title"></div>
-          <div id="device-subtitle"></div>
+          <h1 class="panel-title" id="device-title"></h1>
+          <div class="panel-subtitle" id="device-subtitle"></div>
         </div>
         <button class="icon-btn" id="delete-btn" title="Delete this device" aria-label="Delete device">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M10 11v6M14 11v6"/></svg>
         </button>
       </div>
 
-      <div id="analysis-controls">
-        <div class="ctrl-grid">
-          <div class="ctrl-field span2">
-            <label>Holding period <span class="ctrl-val"><strong id="holding-label">8</strong> yrs</span></label>
-            <input type="range" id="holding-slider" min="1" max="15" value="8" />
-            <div class="ctrl-scale"><span>1</span><span>15</span></div>
-          </div>
-          <div class="ctrl-field span2">
-            <label>Driving <span class="ctrl-val"><strong id="km-label">1000</strong> km/mo</span></label>
-            <input type="range" id="km-slider" min="200" max="4000" step="100" value="1000" />
-            <div class="ctrl-scale"><span>200</span><span>4,000</span></div>
-          </div>
-          <div class="ctrl-field">
-            <label>City</label>
-            <select id="ctl-city"></select>
-          </div>
-          <div class="ctrl-field">
-            <label>Fuel</label>
-            <select id="ctl-fuel">
-              <option value="petrol">Petrol</option><option value="diesel">Diesel</option>
-              <option value="cng">CNG</option><option value="ev">EV</option><option value="hybrid">Hybrid</option>
-            </select>
-          </div>
-          <div class="ctrl-field">
-            <label>Owners</label>
-            <select id="ctl-owners"><option>1</option><option>2</option><option>3</option><option>4</option></select>
-          </div>
-        </div>
-        <div class="ctrl-footer">
-          <span class="live-pill"><span id="live-dot" class="live-dot"></span> <span id="live-text">Live</span> — updates as you adjust</span>
-          <button class="btn-save" id="analyse-btn" title="Save these settings to the device">Save analysis</button>
-        </div>
-      </div>
+      <div id="results-section">
+        <div id="error-banner" class="error-banner" style="display:none"></div>
 
-      <div id="results-section" style="display:none">
-
-        <!-- 0. Scrappage banner (shown when ban is near) -->
+        <!-- 0. Scrappage banner (shown when a ban is near) -->
         <div id="scrappage-banner"></div>
 
-        <!-- 1. Headline answer -->
-        <div id="headline-card"></div>
+        <!-- 1. The answer -->
+        <div id="headline-card" aria-live="polite"></div>
 
-        <!-- 2. On-road price build-up (new cars only) -->
+        <!-- 2. Key numbers -->
+        <div id="summary-cards" class="stat-row"></div>
+
+        <!-- 3. What-if controls -->
+        <div class="controls-card" id="device-controls">
+          <div class="controls-head">
+            <h2 class="section-heading flush">Adjust the details</h2>
+            <span class="live-pill"><span id="live-dot" class="live-dot"></span> <span id="live-text">Updates as you change things</span></span>
+          </div>
+          <div class="ctrl-grid">
+            <div class="ctrl-field span3">
+              <label for="holding-slider">You plan to keep it <span class="ctrl-val"><strong id="holding-label">5</strong> more yrs</span></label>
+              <input type="range" id="holding-slider" min="1" max="15" value="5" />
+              <div class="ctrl-scale"><span>1</span><span id="holding-max">15</span></div>
+            </div>
+            <div class="ctrl-field span3 car-only">
+              <label for="km-slider">Driving <span class="ctrl-val"><strong id="km-label">1000</strong> km/month</span></label>
+              <input type="range" id="km-slider" min="200" max="4000" step="100" value="1000" />
+              <div class="ctrl-scale"><span>200</span><span>4,000</span></div>
+            </div>
+            <div class="ctrl-field span2 car-only">
+              <label for="ctl-km">Odometer (km) <span class="ctrl-hint" id="km-estimate-note"></span></label>
+              <input type="number" id="ctl-km" min="0" step="1000" inputmode="numeric" placeholder="Estimated" />
+            </div>
+            <div class="ctrl-field car-only">
+              <label for="ctl-city">City</label>
+              <select id="ctl-city"></select>
+            </div>
+            <div class="ctrl-field car-only">
+              <label for="ctl-fuel">Fuel</label>
+              <select id="ctl-fuel">
+                <option value="petrol">Petrol</option><option value="diesel">Diesel</option>
+                <option value="cng">CNG</option><option value="ev">Electric</option><option value="hybrid">Hybrid</option>
+              </select>
+            </div>
+            <div class="ctrl-field car-only">
+              <label for="ctl-owners">Owner no.</label>
+              <select id="ctl-owners"><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option><option value="4">4th+</option></select>
+            </div>
+            <div class="ctrl-field span2 owned-only">
+              <label for="ctl-replacement">Compare keeping it with</label>
+              <select id="ctl-replacement"></select>
+            </div>
+          </div>
+          <div class="ctrl-footer">
+            <span class="hint-inline" id="unsaved-note"></span>
+            <button class="btn-save" id="analyse-btn" title="Save these details to the device">Save changes</button>
+          </div>
+        </div>
+
+        <!-- 4. On-road price build-up (new cars only) -->
         <div id="onroad-section" style="display:none">
-          <h3 class="section-heading">What you actually pay <span class="info" data-tip="On-road price = ex-showroom + state road tax + registration + FASTag + first-year insurance + dealer handling (+1% TCS above ₹10L). Road tax is state-specific.">ⓘ</span></h3>
+          <h2 class="section-heading">What you actually pay <span class="info" tabindex="0" data-tip="On-road price = ex-showroom + state road tax + registration + FASTag + first-year insurance + dealer handling (+1% TCS above ₹10L). Road tax is state-specific.">ⓘ</span></h2>
           <div class="card" id="onroad-waterfall"></div>
         </div>
 
-        <!-- 3. Summary cards -->
-        <div id="summary-cards" class="stat-row"></div>
+        <!-- 5. Depreciation explained (cars) -->
+        <div id="dep-section">
+          <h2 class="section-heading">How the value is worked out <span class="info" tabindex="0" data-tip="The car loses a base % each year set by its brand tier. That base is multiplied by adjustments for kilometres, ownership, condition, model popularity and India-specific ban cliffs.">ⓘ</span></h2>
+          <div class="card" id="dep-explainer"></div>
+        </div>
 
-        <!-- 4. Depreciation explained -->
-        <h3 class="section-heading">How depreciation is calculated <span class="info" data-tip="The car loses a base % each year set by its brand tier, then that base is multiplied by adjustment factors for your kilometres, ownership count and India-specific cliffs. Drag the controls above to see it change live.">ⓘ</span></h3>
-        <div class="card" id="dep-explainer"></div>
-
-        <!-- 5. Charts (tabbed) -->
-        <div class="chart-tabs">
+        <!-- 6. Charts (tabbed) -->
+        <div class="chart-tabs" role="tablist">
           <button class="chart-tab active" data-chart="resale" onclick="switchChart('resale')">Value</button>
           <button class="chart-tab" data-chart="cost" onclick="switchChart('cost')">Costs</button>
-          <button class="chart-tab" data-chart="euac" onclick="switchChart('euac')">Cost / year</button>
-          <span class="toggle-group" id="cost-toggle" style="display:none; float:none; margin-left:12px">
+          <button class="chart-tab" data-chart="euac" onclick="switchChart('euac')">Cost per year</button>
+          <span class="toggle-group" id="cost-toggle" style="display:none">
             <button class="toggle-btn active" id="cost-mode-year" onclick="setCostMode('year')">Per year</button>
-            <button class="toggle-btn" id="cost-mode-cum" onclick="setCostMode('cumulative')">Cumulative</button>
+            <button class="toggle-btn" id="cost-mode-cum" onclick="setCostMode('cumulative')">Running total</button>
           </span>
         </div>
         <div class="chart-container"><canvas id="main-chart"></canvas></div>
+        <p class="chart-caption" id="chart-caption"></p>
 
-        <!-- 7. Year-by-year (expandable) -->
-        <h3 class="section-heading">Year-by-year breakdown <span class="hint-inline">click a row to expand</span></h3>
+        <!-- 7. Year-by-year -->
+        <h2 class="section-heading">If you sell in… <span class="hint-inline">tap a row for the cost breakdown</span></h2>
         <div class="table-wrap">
           <table id="breakdown-table">
             <thead>
               <tr>
-                <th>Year</th><th>Age</th><th>Operating</th><th>Depreciation</th>
-                <th>Annual Total</th><th>Resale</th><th>EUAC</th>
+                <th>Sell in</th><th>Age</th>
+                <th>Running costs <span class="info" tabindex="0" data-tip="Fuel, insurance and maintenance that year, as cash (fuel prices rise ~7% a year).">ⓘ</span></th>
+                <th>Value lost</th>
+                <th>Worth then</th>
+                <th>Cost per year <span class="info" tabindex="0" data-tip="Average yearly cost of owning it until then, including value lost and the return your money could have earned, in today's rupees. Lower is better.">ⓘ</span></th>
               </tr>
             </thead>
             <tbody id="breakdown-body"></tbody>
@@ -229,26 +179,105 @@
 
         <!-- 8. Assumptions & methodology -->
         <details id="assumptions-panel">
-          <summary>Assumptions &amp; methodology</summary>
+          <summary>How this is calculated</summary>
           <div id="assumptions-body"></div>
         </details>
       </div>
+    </section>
+
+    <!-- Compare & Switch -->
+    <section id="compare-panel" class="panel" style="display:none">
+      <div class="panel-header">
+        <div>
+          <h1 class="panel-title">⇄ Compare &amp; Switch</h1>
+          <div class="panel-subtitle">Pick the device you own first, then what you might switch to. We'll tell you if and when switching pays off.</div>
+        </div>
+      </div>
+
+      <div class="controls-card">
+        <label class="ctrl-label">Your devices <span class="hint-inline" id="compare-picker-hint">first pick = the one you own now</span></label>
+        <div id="compare-picker"></div>
+      </div>
+
+      <div id="compare-hint" class="compare-hint">Pick two or more devices of the same kind to compare them.</div>
+
+      <div id="compare-results" style="display:none">
+        <div id="switch-insight"></div>
+        <h2 class="section-heading">Cost per year if you sell after N years
+          <span class="info" tabindex="0" data-tip="Each line is a device's average cost per year (value lost + running costs + lost interest, in today's rupees) if you keep it N years from now. Lower is cheaper.">ⓘ</span>
+        </h2>
+        <div class="chart-container"><canvas id="compare-chart"></canvas></div>
+        <h2 class="section-heading">Side by side</h2>
+        <div class="table-wrap">
+          <table id="compare-table">
+            <thead><tr><th>Device</th><th>Price</th><th>Worth now</th><th>Cheapest to keep</th><th>Cost per year</th></tr></thead>
+            <tbody id="compare-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scrappage check -->
+    <section id="scrappage-panel" class="panel" style="display:none">
+      <div class="panel-header">
+        <div>
+          <h1 class="panel-title">🛢️ Should you sell before the ban?</h1>
+          <div class="panel-subtitle">In Delhi-NCR, diesel cars must come off the road at 10 years and petrol/CNG at 15. Elsewhere, re-registration gets harder after 15.</div>
+        </div>
+      </div>
+
+      <div class="controls-card">
+        <div class="ctrl-grid">
+          <div class="ctrl-field span6" id="sc-saved-wrap" style="display:none">
+            <label for="sc-saved">Use a saved car</label>
+            <select id="sc-saved" onchange="prefillScrappage(this.value)"></select>
+          </div>
+          <div class="ctrl-field span2"><label for="sc-brand">Brand</label><input id="sc-brand" placeholder="e.g. Hyundai" /></div>
+          <div class="ctrl-field span2"><label for="sc-model">Model</label><input id="sc-model" placeholder="e.g. Creta" /></div>
+          <div class="ctrl-field span2"><label for="sc-price">Price when new (₹)</label><input id="sc-price" type="number" inputmode="numeric" placeholder="1200000" /></div>
+          <div class="ctrl-field span2"><label for="sc-fuel">Fuel</label>
+            <select id="sc-fuel"><option value="diesel">Diesel</option><option value="petrol">Petrol</option><option value="cng">CNG</option></select></div>
+          <div class="ctrl-field span2"><label for="sc-city">City</label><select id="sc-city"></select></div>
+          <div class="ctrl-field"><label for="sc-age">Age (years)</label><input id="sc-age" type="number" inputmode="decimal" value="8" /></div>
+          <div class="ctrl-field"><label for="sc-km">Odometer (km)</label><input id="sc-km" type="number" inputmode="numeric" placeholder="Estimated" /></div>
+        </div>
+        <div class="ctrl-footer">
+          <span class="hint-inline">Leave the odometer blank to estimate it from the car's age.</span>
+          <button class="btn-primary" onclick="runScrappage()">Check</button>
+        </div>
+      </div>
+
+      <div id="scrappage-result"></div>
+    </section>
+
+    <div id="empty-state" style="display:none">
+      <div class="empty-icon">📦</div>
+      <h2>No device selected</h2>
+      <p>Add a device or pick one from the sidebar to see whether to keep it or replace it.</p>
+      <button class="btn-primary" onclick="openAddModal()">+ Add your first device</button>
     </div>
   </main>
-
 </div>
+
+<!-- ── Bottom tab bar (phones) ─────────────────────────────────── -->
+<nav id="bottom-nav" aria-label="Main">
+  <button class="bn-item active" data-nav="home" onclick="goHome()"><span class="bn-ic">🏠</span><span>Home</span></button>
+  <button class="bn-item" data-nav="compare" onclick="openCompare()"><span class="bn-ic">⇄</span><span>Compare</span></button>
+  <button class="bn-item bn-add" onclick="openAddModal()" aria-label="Add device"><span class="bn-ic">＋</span><span>Add</span></button>
+  <button class="bn-item" data-nav="scrap" onclick="openScrappage()"><span class="bn-ic">🛢️</span><span>Scrappage</span></button>
+</nav>
 
 <!-- ── Add Device Modal ────────────────────────────────────────── -->
 <div id="modal-overlay" class="modal-hidden" onclick="closeModal(event)">
-  <div class="modal-card" onclick="event.stopPropagation()">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title" onclick="event.stopPropagation()">
     <div class="modal-header">
-      <span id="modal-title">Add Device</span>
-      <button class="modal-close" onclick="closeAddModal()">&#x2715;</button>
+      <span id="modal-title">Add a device</span>
+      <button class="modal-close" onclick="closeAddModal()" aria-label="Close">&#x2715;</button>
     </div>
 
     <!-- Step 1: choose type -->
     <div id="modal-step1">
-      <p class="modal-hint">What type of asset do you want to track?</p>
+      <p class="modal-hint">What do you want to track?</p>
       <div class="type-grid">
         <button class="type-card" onclick="selectDeviceType('car')">
           <span class="type-icon">&#x1F697;</span>
@@ -262,35 +291,15 @@
     </div>
 
     <!-- Step 2: fill fields -->
-    <div id="modal-step2" style="display:none">
-      <button class="back-btn" onclick="backToStep1()">&#8592; Back</button>
+    <form id="modal-step2" style="display:none" onsubmit="event.preventDefault(); saveDevice();" novalidate>
+      <button type="button" class="back-btn" onclick="backToStep1()">&#8592; Back</button>
       <div id="modal-fields"></div>
-      <button class="btn-primary full-width" id="save-device-btn" onclick="saveDevice()">
-        Save Device
-      </button>
-    </div>
+      <div id="modal-error" class="form-error" role="alert" style="display:none"></div>
+      <button type="submit" class="btn-primary full-width" id="save-device-btn">Save device</button>
+    </form>
   </div>
 </div>
 
 <script src="/static/js/app.js"></script>
-<script>
-  function toggleTheme() {
-    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    const next = isDark ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
-    document.getElementById('theme-toggle').textContent = next === 'dark' ? '☀️' : '🌙';
-    localStorage.setItem('theme', next);
-  }
-  (function() {
-    const saved = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    if (saved === 'dark') {
-      document.documentElement.setAttribute('data-theme', 'dark');
-      document.addEventListener('DOMContentLoaded', function() {
-        const btn = document.getElementById('theme-toggle');
-        if (btn) btn.textContent = '☀️';
-      });
-    }
-  })();
-</script>
 </body>
 </html>
