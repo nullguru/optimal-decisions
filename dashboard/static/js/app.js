@@ -45,6 +45,9 @@ function timeSince(iso) {
   return Math.floor(diff / 86400) + "d ago";
 }
 
+const _mq = window.matchMedia("(max-width: 760px)");
+const isMobile = () => _mq.matches;
+
 function deviceIcon(type) {
   return type === "car" ? "🚗" : type === "phone" ? "📱" : "📦";
 }
@@ -52,7 +55,13 @@ function deviceIcon(type) {
 async function api(path, body, method) {
   const opts = body === undefined ? { method: method || "GET" }
     : { method: method || "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
-  const res = await fetch(path, opts);
+  let res;
+  try {
+    res = await fetch(path, opts);
+  } catch (e) {
+    setOffline(!navigator.onLine);
+    throw new Error(navigator.onLine ? "Couldn't reach the server." : "You're offline.");
+  }
   let data = null;
   try { data = await res.json(); } catch (e) { /* empty body */ }
   if (!res.ok) throw new Error((data && data.error) || `Request failed (${res.status})`);
@@ -80,29 +89,126 @@ function toggleTheme() {
 function syncThemeUi() {
   const dark = document.documentElement.getAttribute("data-theme") === "dark";
   document.getElementById("theme-toggle").textContent = dark ? "☀️" : "🌙";
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = cssVar("--bg") || (dark ? "#1d1916" : "#f6f1ea");
+  // Match the phone's status bar to the app's own theme, not just the system one.
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = cssVar("--surface") || (dark ? "#262019" : "#fffdfa"); });
 }
 
 // ── Navigation ─────────────────────────────────────────────────────
 const PANELS = ["home-panel", "device-panel", "compare-panel", "scrappage-panel", "empty-state"];
 
+const TOP_TITLES = { "compare-panel": "Compare & Switch", "scrappage-panel": "Ban check" };
+
 function showPanel(id, nav) {
   PANELS.forEach(p => { document.getElementById(p).style.display = p === id ? "" : "none"; });
-  document.querySelectorAll("[data-nav]").forEach(b => b.classList.toggle("active", b.dataset.nav === nav));
+  document.querySelectorAll("#side-nav [data-nav]").forEach(b => b.classList.toggle("active", b.dataset.nav === nav));
+  // On phones the device page belongs to the Home tab.
+  document.querySelectorAll("#bottom-nav [data-nav]").forEach(b => b.classList.toggle("active", b.dataset.nav === (nav || "home")));
   document.getElementById("main").scrollTop = 0;
   window.scrollTo(0, 0);
+  if (id !== "device-panel") document.body.classList.remove("has-unsaved");
+  // Phone title bar: back arrow + screen title on every screen but Home.
+  const sub = id !== "home-panel" && id !== "empty-state";
+  document.getElementById("topbar").classList.toggle("sub", sub);
+  document.getElementById("top-back").style.display = sub ? "" : "none";
+  setTopTitle(TOP_TITLES[id] || "");
+  watchTitle(id);
 }
+
+function setTopTitle(text) {
+  document.getElementById("top-title").textContent = text;
+}
+
+// Show the small title in the bar once the big page title scrolls away (iOS style).
+let _titleObserver = null;
+function watchTitle(panelId) {
+  const bar = document.getElementById("topbar");
+  bar.classList.remove("scrolled");
+  if (_titleObserver) _titleObserver.disconnect();
+  const title = document.querySelector(`#${panelId} .panel-title`);
+  if (!title || !("IntersectionObserver" in window)) return;
+  _titleObserver = new IntersectionObserver(([e]) => bar.classList.toggle("scrolled", !e.isIntersecting),
+    { rootMargin: "-56px 0px 0px 0px" });
+  _titleObserver.observe(title);
+}
+
+// ── History: the phone's back gesture/button moves between screens ──
+let _restoring = false;
+let _navDepth = 0;
+
+function viewHash(state) {
+  if (state.view === "device") return `#device/${state.id}`;
+  if (state.view === "compare") return "#compare";
+  if (state.view === "scrap") return "#ban-check";
+  return location.pathname;
+}
+
+function pushView(state) {
+  if (_restoring) return;
+  const cur = history.state;
+  if (cur && cur.view === state.view && cur.id === state.id) return;
+  if (!cur) { history.replaceState(state, "", viewHash(state)); return; }
+  history.pushState(state, "", viewHash(state));
+  _navDepth++;
+}
+
+async function routeTo(state) {
+  _restoring = true;
+  try {
+    if (state.view === "device" && state.id) await selectDevice(state.id);
+    else if (state.view === "compare") await openCompare();
+    else if (state.view === "scrap") await openScrappage();
+    else await goHome();
+  } finally {
+    _restoring = false;
+  }
+}
+
+window.addEventListener("popstate", (e) => {
+  if (!document.getElementById("modal-overlay").classList.contains("modal-hidden")) closeAddModal();
+  _navDepth = Math.max(0, _navDepth - 1);
+  routeTo(e.state || stateFromUrl());   // no state = a link or typed #hash
+});
+
+function goBack() {
+  if (_navDepth > 0) history.back();
+  else goHome();
+}
+
+function stateFromUrl() {
+  const h = location.hash.replace(/^#/, "");
+  if (h.startsWith("device/")) return { view: "device", id: h.slice(7) };
+  if (h === "compare") return { view: "compare" };
+  if (h === "ban-check") return { view: "scrap" };
+  const q = new URLSearchParams(location.search);
+  if (q.get("view") === "compare") return { view: "compare" };
+  return { view: "home" };
+}
+
+// ── Offline ────────────────────────────────────────────────────────
+function setOffline(off) {
+  document.getElementById("offline-banner").style.display = off ? "" : "none";
+}
+window.addEventListener("online", () => setOffline(false));
+window.addEventListener("offline", () => setOffline(true));
 
 function destroyCharts() {
   if (_chart) { _chart.destroy(); _chart = null; }
   if (_compareChart) { _compareChart.destroy(); _compareChart = null; }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   syncThemeUi();
+  setOffline(!navigator.onLine);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAddModal(); });
-  goHome();
+  const start = stateFromUrl();
+  const wantsAdd = new URLSearchParams(location.search).get("action") === "add";  // home-screen shortcut
+  history.replaceState(start, "", viewHash(start));
+  await routeTo(start);
+  if (wantsAdd) openAddModal();
+  // Installable app: cache the app files so it opens offline.
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }
 });
 
 // ── Sidebar ────────────────────────────────────────────────────────
@@ -165,6 +271,7 @@ let _homeFilter = localStorage.getItem("homeFilter") || "all";
 let _homeSel = [];
 
 async function goHome() {
+  pushView({ view: "home" });
   _activeDeviceId = null;
   _activeDevice = null;
   destroyCharts();
@@ -207,7 +314,21 @@ function updateCompareBar() {
 }
 
 async function renderHome() {
-  const devices = await loadDevices();
+  let devices;
+  try {
+    devices = await loadDevices();
+  } catch (e) {
+    document.getElementById("home-stats").innerHTML = "";
+    document.getElementById("home-toolbar").innerHTML = "";
+    document.getElementById("home-cards").innerHTML = `
+      <div class="welcome-card">
+        <div class="welcome-icon">📡</div>
+        <h3>Can't load your devices</h3>
+        <p>${esc(e.message)} Check your connection and try again.</p>
+        <button class="btn-primary" onclick="goHome()">Try again</button>
+      </div>`;
+    return;
+  }
   const results = devices.map(d => d.analysis_cache && d.analysis_cache.result).filter(Boolean);
   const worth = results.reduce((s, r) => s + (r.device ? r.device.market_value_now || 0 : 0), 0);
   const attention = results.filter(r => r.decision && r.decision.verdict === "replace_now").length;
@@ -278,6 +399,7 @@ async function renderHome() {
 
 // ── Device detail ──────────────────────────────────────────────────
 async function selectDevice(id) {
+  pushView({ view: "device", id });
   let device;
   try { device = await api(`/api/devices/${id}`); } catch (e) { return goHome(); }
   _activeDeviceId = id;
@@ -291,6 +413,7 @@ async function selectDevice(id) {
   const f = device.fields || {};
   const age = parseFloat(f.current_age_years || 0);
   document.getElementById("device-title").textContent = `${deviceIcon(device.device_type)} ${deviceName(device)}`;
+  setTopTitle(deviceName(device));
   document.getElementById("device-subtitle").textContent = [
     cap(device.device_type),
     age > 0 ? `${age} year${age === 1 ? "" : "s"} old` : "brand new",
@@ -345,7 +468,13 @@ async function setupLiveControls(device) {
   setVal("holding-slider", hy);
   document.getElementById("holding-label").textContent = hy;
 
-  const onChange = () => { markDirty(true); scheduleLive(); };
+  // Phones: fold the controls and the value explainer so the answer stays on screen.
+  document.getElementById("device-controls").classList.toggle("collapsed", isMobile());
+  document.getElementById("controls-toggle").setAttribute("aria-expanded", String(!isMobile()));
+  document.getElementById("dep-section").open = !isMobile();
+  updateControlsSummary();
+
+  const onChange = () => { markDirty(true); updateControlsSummary(); scheduleLive(); };
   document.getElementById("holding-slider").oninput = (e) => { document.getElementById("holding-label").textContent = e.target.value; onChange(); };
   document.getElementById("km-slider").oninput = (e) => { document.getElementById("km-label").textContent = e.target.value; onChange(); };
   document.getElementById("ctl-km").oninput = onChange;
@@ -354,8 +483,26 @@ async function setupLiveControls(device) {
   markDirty(!device.analysis_cache);
 }
 
+function toggleControls() {
+  const card = document.getElementById("device-controls");
+  const collapsed = card.classList.toggle("collapsed");
+  document.getElementById("controls-toggle").setAttribute("aria-expanded", String(!collapsed));
+}
+
+function updateControlsSummary() {
+  if (!_activeDevice) return;
+  const parts = [`Keep ${document.getElementById("holding-slider").value} more yrs`];
+  if (_activeDevice.device_type === "car") {
+    parts.push(`${Number(document.getElementById("km-slider").value).toLocaleString("en-IN")} km/mo`);
+    parts.push(document.getElementById("ctl-city").value || "");
+  }
+  document.getElementById("controls-summary").textContent = parts.filter(Boolean).join(" · ");
+}
+
 function markDirty(dirty) {
   _dirty = dirty;
+  // Phones: unsaved changes get a save bar pinned above the tab bar.
+  document.body.classList.toggle("has-unsaved", dirty && !!_activeDevice && !!_activeDevice.analysis_cache);
   const btn = document.getElementById("analyse-btn");
   btn.disabled = !dirty;
   btn.textContent = dirty ? "Save changes" : "Saved ✓";
@@ -747,11 +894,11 @@ function renderCostChart(yby, mode) {
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: {
-        legend: { position: "top", labels: { font: { size: 11 }, color: text, boxWidth: 12 } },
+        legend: { position: "top", labels: { font: { size: 11 }, color: text, boxWidth: isMobile() ? 9 : 12, padding: isMobile() ? 8 : 10 } },
         tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmtL(c.parsed.y)}` } },
       },
       scales: {
-        x: { stacked: true, ticks: { font: { size: 11 }, color: text }, grid: { display: false } },
+        x: { stacked: true, ticks: xTicks(text), grid: { display: false } },
         y: { stacked: true, ticks: { callback: v => fmtL(v), font: { size: 11 }, color: text }, grid: { color: grid } },
       },
     },
@@ -798,9 +945,16 @@ function lineOpts(subtitle) {
     },
     scales: {
       y: { ticks: { callback: v => fmtL(v), font: { size: 11 }, color: text }, grid: { color: grid } },
-      x: { ticks: { font: { size: 11 }, color: text }, grid: { display: false } },
+      x: { ticks: xTicks(text), grid: { display: false } },
     },
   };
+}
+
+// Phones: fewer, flat year labels instead of a slanted crowd.
+function xTicks(color) {
+  return isMobile()
+    ? { font: { size: 10 }, color, maxRotation: 0, autoSkip: true, maxTicksLimit: 6 }
+    : { font: { size: 11 }, color, maxRotation: 0, autoSkip: true };
 }
 
 function renderBreakdownTable(result) {
@@ -819,6 +973,12 @@ function renderBreakdownTable(result) {
     const detail = `
       <tr class="detail-row" data-detail="${r.year}" style="display:none">
         <td colspan="6">
+          <div class="m-facts">
+            <span><i>Age then</i>${Number(r.age_years).toFixed(0)} yrs</span>
+            <span><i>Running costs that year</i>${fmtL(r.annual_operating_cost)}</span>
+            <span><i>Value lost that year</i>${fmtL(r.depreciation_loss)}</span>
+            <span><i>Worth then</i>${fmtL(r.resale_value)}</span>
+          </div>
           <div class="detail-grid">
             <div>${breakdownItems || '<span class="hint-inline">No running costs this year.</span>'}</div>
             <div class="detail-bands">
@@ -828,19 +988,23 @@ function renderBreakdownTable(result) {
           </div>
         </td></tr>`;
     return `<tr class="data-row${r.year === opt ? " optimal-row" : ""}" tabindex="0" onclick="toggleDetail(${r.year})" onkeydown="if(event.key==='Enter')toggleDetail(${r.year})">
-      <td><b>${yearOf(r.year)}</b> <span class="muted">· ${r.year} yr</span> ${tags.join("")}</td>
+      <td><b>${yearOf(r.year)}</b> <span class="muted">· in ${plural(r.year, "yr")}</span> ${tags.join("")}</td>
       <td>${Number(r.age_years).toFixed(0)} yrs</td>
       <td>${fmtL(r.annual_operating_cost)}</td>
       <td>${fmtL(r.depreciation_loss)}</td>
       <td>${fmtL(r.resale_value)}</td>
-      <td><b>${fmtL(r.euac)}</b></td>
+      <td><b>${fmtL(r.euac)}</b><span class="m-unit">/yr</span></td>
     </tr>${detail}`;
   }).join("");
 }
 
 function toggleDetail(year) {
   const row = document.querySelector(`tr[data-detail="${year}"]`);
-  if (row) row.style.display = row.style.display === "none" ? "" : "none";
+  if (!row) return;
+  const open = row.style.display === "none";
+  row.style.display = open ? "" : "none";
+  const head = row.previousElementSibling;
+  if (head) { head.classList.toggle("open", open); head.setAttribute("aria-expanded", String(open)); }
 }
 
 function setCostMode(mode) {
@@ -926,6 +1090,7 @@ async function deleteDevice(id) {
 // ── Add Device Modal ───────────────────────────────────────────────
 function openAddModal(deviceType = null) {
   document.getElementById("modal-overlay").classList.remove("modal-hidden");
+  document.body.classList.add("modal-open");
   document.getElementById("modal-step1").style.display = "";
   document.getElementById("modal-step2").style.display = "none";
   document.getElementById("modal-title").textContent = "Add a device";
@@ -934,6 +1099,7 @@ function openAddModal(deviceType = null) {
 
 function closeAddModal() {
   document.getElementById("modal-overlay").classList.add("modal-hidden");
+  document.body.classList.remove("modal-open");
   _selectedDeviceType = null;
 }
 
@@ -955,7 +1121,7 @@ async function selectDeviceType(type) {
   document.getElementById("modal-title").textContent = type === "car" ? "Add a car" : "Add a phone";
   await loadDeviceTypeFields(type);
   const first = document.querySelector("#modal-fields input, #modal-fields select");
-  if (first) first.focus();
+  if (first && !isMobile()) first.focus();
 }
 
 function fieldHTML(field, cities) {
@@ -1058,6 +1224,7 @@ let _compareChart = null;
 const CMP_PALETTE = ["#c0744f", "#7f9b78", "#d6a25c", "#c58a86", "#b08968", "#9a8c6a"];
 
 async function openCompare(preselect = null) {
+  pushView({ view: "compare" });
   _activeDeviceId = null;
   destroyCharts();
   showPanel("compare-panel", "compare");
@@ -1168,10 +1335,10 @@ function renderCompareTable(results) {
     const tag = i === 0 ? ' <span class="hint-inline">(yours)</span>' : "";
     return `<tr>
       <td>${dot}${esc(deviceName(r.rec))}${tag}</td>
-      <td>${fmtL(dev.purchase_price)}</td>
-      <td>${fmtL(dev.market_value_now)}</td>
-      <td>${plural(r.tco.optimal_hold_year, "yr")}</td>
-      <td>${fmtL(r.tco.optimal_euac)}/yr</td>
+      <td data-label="Price">${fmtL(dev.purchase_price)}</td>
+      <td data-label="Worth now">${fmtL(dev.market_value_now)}</td>
+      <td data-label="Cheapest to keep">${plural(r.tco.optimal_hold_year, "yr")}</td>
+      <td data-label="Cost per year"><b>${fmtL(r.tco.optimal_euac)}/yr</b></td>
     </tr>`;
   }).join("");
 }
@@ -1211,6 +1378,7 @@ const URGENCY = {
 };
 
 async function openScrappage() {
+  pushView({ view: "scrap" });
   _activeDeviceId = null;
   destroyCharts();
   showPanel("scrappage-panel", "scrap");

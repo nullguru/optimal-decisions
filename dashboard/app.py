@@ -16,7 +16,9 @@ import os
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from flask import Flask, render_template, jsonify, request
+import hashlib
+
+from flask import Flask, render_template, jsonify, request, Response, send_from_directory
 
 from devices.car.tco import CarProfile, calculate_tco
 from devices.car.depreciation import (
@@ -74,9 +76,42 @@ def _build_car_profile(data: dict) -> CarProfile:
 
 # ── Pages ─────────────────────────────────────────────────────────────────────
 
+_STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+_SHELL_FILES = ["css/style.css", "js/app.js", "vendor/chart.umd.min.js"]
+
+
+def _asset_version() -> str:
+    """Short hash of the app shell, so browsers and the service worker pick up new versions."""
+    h = hashlib.sha1()
+    for rel in _SHELL_FILES + ["js/sw.js", "manifest.webmanifest"]:
+        with open(os.path.join(_STATIC, rel), "rb") as fh:
+            h.update(fh.read())
+    return h.hexdigest()[:10]
+
+
+ASSET_VERSION = _asset_version()
+
+
 @app.route("/")
 def index():
-    return render_template("index.html")
+    return render_template("index.html", v=ASSET_VERSION)
+
+
+@app.route("/manifest.webmanifest")
+def manifest():
+    resp = send_from_directory(_STATIC, "manifest.webmanifest", mimetype="application/manifest+json")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@app.route("/sw.js")
+def service_worker():
+    # Served from the site root so it can control every page.
+    with open(os.path.join(_STATIC, "js", "sw.js"), encoding="utf-8") as fh:
+        body = fh.read().replace("__VERSION__", ASSET_VERSION)
+    resp = Response(body, mimetype="application/javascript")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
 
 
 # ── API: Reference Data ───────────────────────────────────────────────────────

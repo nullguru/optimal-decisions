@@ -29,7 +29,13 @@ decisions/
 │   ├── app.py                 # Flask server — browser UI + REST API
 │   ├── store.py               # JSON storage layer (load/save/CRUD)
 │   ├── templates/index.html   # Single-page frontend markup
-│   └── static/                # js/app.js (vanilla JS + Chart.js), css/style.css
+│   └── static/
+│       ├── js/app.js          # Vanilla JS app (desktop + mobile)
+│       ├── js/sw.js           # Service worker (served at /sw.js) — offline app shell
+│       ├── css/style.css      # Styles; phone layout is the `max-width: 760px` block
+│       ├── manifest.webmanifest # Makes the app installable on a phone's home screen
+│       ├── icons/             # App icons (home screen, favicon)
+│       └── vendor/            # Chart.js, bundled so no CDN is needed
 ├── devices/
 │   ├── __init__.py            # Exports CarDeviceProfile, PhoneDeviceProfile
 │   ├── base.py                # DeviceProfile ABC + calculate_device_tco() + euac_series()
@@ -66,6 +72,24 @@ decisions/
 Environment variables: `PORT` (default 5050), `HOST` (default 127.0.0.1; use 0.0.0.0 to reach it from another device), `FLASK_DEBUG=1` for debug mode (off by default).
 
 The Flask server serves the browser UI and REST API. It does NOT need to be running for CLI commands.
+
+### Using it on a phone
+
+The dashboard has a mobile layout (≤760px wide) and can be installed as an app:
+
+1. Run the server so your phone can reach it: `HOST=0.0.0.0 .venv/bin/python dashboard/app.py`
+2. On the phone (same Wi-Fi), open `http://<your-computer's-IP>:5050`
+3. **iPhone/iPad:** Safari → Share → *Add to Home Screen*. **Android:** Chrome → ⋮ → *Install app* / *Add to Home screen*.
+
+It then opens full-screen with its own icon. Offline caching (the service worker) and Android's install prompt need HTTPS, or `localhost`; over plain `http://` on your LAN the home-screen icon still works but needs the server to be reachable.
+
+### Mobile design notes
+
+- Phone layout = everything inside `@media (max-width: 760px)` in `style.css`. Above that width (iPad, desktop) the sidebar layout is used.
+- On phones the page scrolls as a whole; the title bar (back arrow + screen title) and the bottom tab bar are sticky/fixed and respect safe areas (notches).
+- Screens push browser history (`#device/<id>`, `#compare`, `#ban-check`), so the phone's back gesture works and links open the right screen.
+- Device page on phones: controls fold into one summary line, the value explainer is folded, the sell-in table becomes a tappable list, and unsaved changes show a save bar above the tab bar.
+- When you change `app.js`, `style.css` or `sw.js`, restart the server: file URLs carry a hash of their contents (`ASSET_VERSION` in `app.py`) so phones pick up the new version.
 
 ---
 

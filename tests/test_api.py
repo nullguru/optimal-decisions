@@ -55,3 +55,26 @@ def test_compare_uses_keep_or_replace(client):
 
 def test_bad_device_type_is_400(client):
     assert client.post("/api/device/tco", json={**CAR, "device_type": "boat"}).status_code == 400
+
+
+def test_installable_app_files(client):
+    """The page links a manifest, and the service worker and its cached files are served."""
+    page = client.get("/").get_data(as_text=True)
+    assert 'rel="manifest"' in page and "/static/vendor/chart.umd.min.js?v=" in page
+    assert "cdn.jsdelivr.net" not in page            # no CDN needed (works offline)
+
+    m = client.get("/manifest.webmanifest")
+    assert m.status_code == 200 and m.mimetype == "application/manifest+json"
+    manifest = m.get_json(force=True)
+    assert manifest["display"] == "standalone"
+    for icon in manifest["icons"]:
+        assert client.get(icon["src"]).status_code == 200
+
+    sw = client.get("/sw.js")
+    assert sw.status_code == 200 and sw.mimetype == "application/javascript"
+    body = sw.get_data(as_text=True)
+    assert "__VERSION__" not in body
+    # every file the service worker pre-caches must exist
+    import re
+    for path in re.findall(r'"(/[^"]*)"', body.split("const SHELL = [")[1].split("];")[0]):
+        assert client.get(path).status_code == 200, path
