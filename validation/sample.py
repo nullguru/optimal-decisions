@@ -3,6 +3,8 @@ Load listings to validate against.
 
 Two sources:
   - "seed": the hand-built fixture (runs fully offline, has original_ex_showroom)
+  - "market": real Spinny/Cars24 listings priced against today's CarWale
+              ex-showroom (validation/market.py builds it; validation/backtest.py fits on it)
   - "cache": scraped used_listings from data/market_cache.json
 
 Each listing must yield an ORIGINAL ex-showroom price (the model's input). When
@@ -15,6 +17,7 @@ import os
 
 _DIR = os.path.dirname(os.path.abspath(__file__))
 _SEED = os.path.join(_DIR, "fixtures", "seed_listings.json")
+_MARKET = os.path.join(_DIR, "fixtures", "market_listings.json")
 
 
 def _derive_ex_showroom(listing: dict):
@@ -37,6 +40,9 @@ def load_listings(source: str = "seed") -> list:
     """Return (scorable, skipped) lists of listing dicts."""
     if source == "seed":
         with open(_SEED, "r", encoding="utf-8") as f:
+            raw = json.load(f)["listings"]
+    elif source == "market":
+        with open(_MARKET, "r", encoding="utf-8") as f:
             raw = json.load(f)["listings"]
     elif source == "cache":
         from scrapers import cache as cache_mod

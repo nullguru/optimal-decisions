@@ -37,6 +37,7 @@ from devices.car.comparison import (
 )
 from devices import calculate_device_tco, DEVICE_REGISTRY
 from devices.decision import keep_or_replace
+from devices import assumptions
 from devices.factory import build_profile
 from devices.car.depreciation import estimate_odometer
 from store import (
@@ -331,10 +332,16 @@ def _build_device_profile(device_type: str, data: dict):
     return build_profile(device_type, data)
 
 
-def _full_analysis(device, holding_years: int, replacement=None) -> dict:
+def _full_analysis(device, holding_years: int, replacement=None, settings=None) -> dict:
     """TCO curve plus the keep-or-replace answer (for owned devices)."""
-    result = calculate_device_tco(device, holding_years=holding_years)
-    result["decision"] = keep_or_replace(device, replacement) if device.is_owned else None
+    s = assumptions.clean(settings)
+    assumptions.apply(device, s)
+    if replacement is not None:
+        assumptions.apply(replacement, s)
+    result = calculate_device_tco(device, holding_years=holding_years, discount_rate=s["discount_rate"])
+    result["decision"] = (keep_or_replace(device, replacement, discount_rate=s["discount_rate"])
+                          if device.is_owned else None)
+    result["assumptions"] = s
     return result
 
 
@@ -371,7 +378,11 @@ def api_device_tco():
     except (ValueError, KeyError, TypeError) as e:
         return jsonify({"error": str(e)}), 400
 
-    return jsonify(_full_analysis(device, holding_years, replacement))
+    result = _full_analysis(device, holding_years, replacement, data.get("assumptions"))
+    if data.get("with_range"):
+        # Good / likely / bad numbers for the plan, under the same assumptions.
+        result["range"] = assumptions.plan_range(device_type, data, data.get("assumptions"), holding_years)
+    return jsonify(result)
 
 
 @app.route("/api/device/compare", methods=["POST"])
@@ -535,9 +546,99 @@ def api_analyse_device(device_id):
     except (ValueError, KeyError, TypeError) as e:
         return jsonify({"error": str(e)}), 400
 
-    result = _full_analysis(device, holding_years, replacement)
+    result = _full_analysis(device, holding_years, replacement, data.get("assumptions"))
     save_analysis(device_id, holding_years, result)
     return jsonify(result)
+
+
+# ── API: Assumptions, ranges and the budget planner ──────────────────────────
+
+@app.route("/api/assumptions")
+def api_assumptions():
+    """Adjustable assumptions (slider specs), their good/bad spreads, and value tiers."""
+    out = assumptions.describe()
+    out["value_tiers"] = assumptions.VALUE_TIERS
+    return jsonify(out)
+
+
+_BACKTEST_CACHE = {}
+
+
+@app.route("/api/backtest")
+def api_backtest():
+    """Held-out backtest points (real asking price vs. our estimate) for the accuracy chart."""
+    if "body" not in _BACKTEST_CACHE:
+        from validation import backtest
+        cal = assumptions.load_calibration()
+        try:
+            data = backtest.load()
+        except OSError:
+            return jsonify({"available": False})
+        points = []
+        for l in data["listings"]:
+            if not backtest.is_test(l):
+                continue
+            pred = backtest.predict(l, calibrated=True)
+            points.append({
+                "label": "%s %s %s" % (l["year"], l["brand"].title(), l["model"].title()),
+                "variant": l["variant"], "source": l["source"], "url": l["url"],
+                "age": l["age_years"], "km": l["km_driven"], "city": l["city"],
+                "actual": l["asking_price"], "predicted": round(pred),
+                "new_price": l["original_ex_showroom"],
+            })
+        _BACKTEST_CACHE["body"] = {
+            "available": True, "as_of": data.get("as_of"),
+            "summary": {k: cal.get(k) for k in ("n_listings", "n_test", "holdout_before",
+                                                "holdout_after", "resale_band", "basis")},
+            "points": points,
+        }
+    return jsonify(_BACKTEST_CACHE["body"])
+
+
+def _int_in(data, key, default, lo, hi):
+    try:
+        v = int(float(data.get(key, default)))
+    except (TypeError, ValueError):
+        raise ValueError(f"{key} must be a number")
+    if not lo <= v <= hi:
+        raise ValueError(f"{key} must be between {lo} and {hi}")
+    return v
+
+
+@app.route("/api/plan/range", methods=["POST"])
+def api_plan_range():
+    """Good / likely / bad numbers for one device under the given assumptions."""
+    data = request.get_json(silent=True) or {}
+    try:
+        device_type = data.get("device_type", "car")
+        years = _int_in(data, "holding_years", 5, 1, 20)
+        if float(data.get("purchase_price") or 0) <= 0:
+            raise ValueError("purchase_price must be more than 0")
+        return jsonify(assumptions.plan_range(device_type, data, data.get("assumptions"), years))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/plan/budget", methods=["POST"])
+def api_plan_budget():
+    """Monthly all-in cost vs. new-car price, and the price range a budget fits."""
+    data = request.get_json(silent=True) or {}
+    try:
+        years = _int_in(data, "years", 7, 1, 15)
+        km = _int_in(data, "monthly_km", 1000, 100, 10000)
+        budget = data.get("monthly_budget")
+        budget = float(budget) if budget not in (None, "") else None
+        if budget is not None and budget <= 0:
+            raise ValueError("monthly_budget must be more than 0")
+        fuel = str(data.get("fuel_type", "petrol")).lower()
+        if fuel not in ("petrol", "diesel", "cng", "ev", "hybrid"):
+            raise ValueError("fuel_type must be petrol, diesel, cng, ev or hybrid")
+        return jsonify(assumptions.budget_sweep(
+            fuel=fuel, city=str(data.get("city", "delhi")).lower(), monthly_km=km, years=years,
+            tier=str(data.get("tier", "good")), monthly_budget=budget,
+            settings=data.get("assumptions"), state=str(data.get("state", ""))))
+    except (TypeError, ValueError) as e:
+        return jsonify({"error": str(e)}), 400
 
 
 if __name__ == "__main__":

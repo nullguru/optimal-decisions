@@ -333,6 +333,12 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 /* ── Chart tabs + container ─────────────────────────────────────── */
 .chart-tabs { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 30px 0 14px; background: var(--surface-2); padding: 4px; border-radius: var(--radius-sm); }
 .chart-caption { font-size: 12px; color: var(--text-muted); margin: 6px 2px 0; }
+.accuracy-card { padding: 18px 20px; }
+.accuracy-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+.acc-stat { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--bg); }
+.acc-stat b { font-size: 22px; color: var(--text); }
+.acc-stat span { font-size: 12px; color: var(--text-muted); }
+.acc-stat em { font-style: normal; font-size: 11px; color: var(--accent); }
 .chart-tab {
   background: transparent; border: none; color: var(--text-muted); font-size: 13px; font-weight: 600;
   padding: 6px 16px; border-radius: 7px; cursor: pointer; transition: all 0.15s;
@@ -521,6 +527,62 @@ td .muted, .cmp-chip .muted { color: var(--text-muted); font-weight: 400; font-s
 .urg-high .sc-big { color: var(--accent); }
 .urg-medium { border-left-color: var(--amber); }
 .urg-low { border-left-color: var(--sage); }
+
+/* ── Assumptions (threshold sliders) ────────────────────────────── */
+.assumptions-card { padding: 18px 22px; }
+.assume-intro { font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px; }
+.assume-intro b { color: var(--text); }
+.assume-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px 28px; }
+.assume-row { padding: 10px 0 4px; border-top: 1px solid var(--border); }
+.assume-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.assume-head label { font-size: 13px; font-weight: 600; color: var(--text); }
+.assume-val { font-size: 14px; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.assume-row.changed .assume-val { color: var(--accent); }
+.assume-row input[type="range"] { margin: 8px 0 4px; }
+.assume-note { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--text-muted); }
+.assume-foot { grid-column: 1 / -1; text-align: right; }
+.link-btn { background: none; border: none; color: var(--accent); font-size: 11.5px; font-weight: 600; cursor: pointer; padding: 0; font-family: inherit; }
+.link-btn:hover { text-decoration: underline; }
+.pill-changed { display: inline-block; background: var(--accent-soft); color: var(--accent-ink); font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 10px; }
+#dev-range:not(:empty) { margin-bottom: 18px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+
+/* ── Range bars (good … likely … bad) ───────────────────────────── */
+.range-list, #dev-range { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px 28px; }
+#dev-range .assume-intro, .range-list .pad0 { grid-column: 1 / -1; margin: 0; }
+.range-row { min-width: 0; }
+.rr-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 7px; }
+.rr-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+.rr-likely { font-size: 17px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.rr-track { position: relative; height: 8px; border-radius: 4px; background: var(--surface-2); }
+.rr-span { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: var(--accent-soft); border: 1px solid var(--accent); opacity: 0.85; }
+.rr-dot { position: absolute; top: 50%; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); box-shadow: var(--shadow); }
+.rr-ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-top: 5px; font-variant-numeric: tabular-nums; }
+
+/* ── Plan a car ─────────────────────────────────────────────────── */
+#plan-panel .controls-card { margin-top: 0; }
+#plan-answer { margin-top: 18px; }
+.chart-container.tall { height: 340px; }
+.plan-pick { padding: 18px 22px; }
+.plan-pick .ctrl-field { margin-bottom: 18px; }
+.plan-pick .ctrl-field > label { font-size: 12px; font-weight: 600; color: var(--text-muted); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.plan-pick input[type="range"] { -webkit-appearance: none; appearance: none; height: 5px; border-radius: 3px; background: var(--surface-2); }
+.plan-pick input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); border: 3px solid var(--surface); box-shadow: var(--shadow); }
+.plan-pick input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); border: 3px solid var(--surface); }
+.assume-row input[type="range"] { -webkit-appearance: none; appearance: none; height: 5px; border-radius: 3px; background: var(--surface-2); }
+.assume-row input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 3px solid var(--surface); box-shadow: var(--shadow); }
+.assume-row input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 3px solid var(--surface); }
+.muted { color: var(--text-muted); font-weight: 400; }
+.hint-inline.pad0 { display: block; margin: 0; font-size: 12.5px; }
+.tier-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tier-chip {
+  display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 9px 12px; cursor: pointer;
+  background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: inherit;
+}
+.tier-chip b { font-size: 13px; }
+.tier-chip span { font-size: 11px; color: var(--text-muted); }
+.tier-chip:hover { border-color: var(--accent); }
+.tier-chip.active { border-color: var(--accent); background: var(--accent-soft); }
+.tier-chip.active b { color: var(--accent-ink); }
 
 /* ── Phone-only pieces (hidden on bigger screens) ───────────────── */
 .top-back, .top-title, .controls-toggle, .m-facts, .m-unit { display: none; }
@@ -764,7 +826,26 @@ button, a, summary, .home-card, .data-row { -webkit-tap-highlight-color: transpa
   }
   .bn-plus svg { width: 18px; height: 18px; }
   .bn-item:active { background: var(--surface-2); }
+
+  /* Plan a car & assumptions on phones */
+  #plan-panel .controls-card { padding: 16px; }
+  .tier-chips { grid-template-columns: 1fr 1fr; }
+  .tier-chip { min-height: 52px; }
+  .chart-container.tall { height: 280px; }
+  .assumptions-card, .plan-pick { padding: 16px; }
+  .assume-grid, .range-list, #dev-range { grid-template-columns: 1fr; gap: 14px; }
+  .assume-row input[type="range"]::-webkit-slider-thumb, .plan-pick input[type="range"]::-webkit-slider-thumb { width: 26px; height: 26px; }
+  .assume-row input[type="range"]::-moz-range-thumb, .plan-pick input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; }
+  .assume-row input[type="range"], .plan-pick input[type="range"] { height: 6px; margin: 12px 0 8px; }
+  .bn-item { font-size: 10px; }
 }
 
 @keyframes sheet-up { from { transform: translateY(40px); opacity: 0.6; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .modal-card { animation: none; } }
+
+@media (max-width: 760px) {
+  .accuracy-card { padding: 14px; }
+  .accuracy-stats { grid-template-columns: 1fr; gap: 8px; }
+  .acc-stat { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+  .acc-stat b { font-size: 18px; }
+}

@@ -7,10 +7,62 @@ Multi-layer depreciation model:
   Layer 3: India-specific hard cliffs (NCR diesel 10yr, NGT 15yr, brand exit, BS norms)
   Layer 4: Ownership & condition adjustments
   Layer 5: Market sentiment (new model launch, cult status, segment trend)
+  Layer 6: Market calibration — an age curve and brand-tier factor fitted to
+           real Spinny/Cars24 asking prices (validation/calibration.json,
+           written by `python -m validation.backtest`). Output is DEALER RETAIL
+           value; what an owner gets is lower by the dealer's spread, which the
+           car profile applies (`sell_discount`).
 """
 
+import json
 import math
+import os
 from typing import Optional
+
+_CALIBRATION_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "..", "validation", "calibration.json")
+
+
+def load_market_calibration(path: str = _CALIBRATION_PATH):
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        return {"age_factors": data["age_factors"], "tier_factors": data["tier_factors"],
+                "model_factors": data.get("model_factors", {})}
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+_MARKET = load_market_calibration()
+
+
+def set_market_calibration(cal) -> None:
+    """Swap the calibration in use (None = raw model). Used by the backtest and tests."""
+    global _MARKET
+    _MARKET = cal
+
+
+def market_factor(age_years: float, brand: str, model: str = "") -> float:
+    """Layer 6: correction fitted to real listings (1.0 when no calibration exists)."""
+    if not _MARKET:
+        return 1.0
+    pts = [[0.0, 1.0]] + [[k, f] for k, f, *_ in _MARKET["age_factors"]]
+    if age_years <= 0:
+        age_f = 1.0
+    elif age_years >= pts[-1][0]:
+        age_f = pts[-1][1]
+    else:
+        age_f = pts[-1][1]
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            if age_years <= x1:
+                age_f = y0 + (y1 - y0) * (age_years - x0) / (x1 - x0)
+                break
+    tier = _MARKET["tier_factors"].get(get_brand_tier(brand))
+    tier_f = tier[0] if tier else 1.0
+    m = (_MARKET.get("model_factors") or {}).get(f"{_brand_key(brand)} {(model or '').lower().strip()}")
+    brand_f = tier_f * (m[0] if m else 1.0)
+    # A brand-new car is worth its price; phase the brand/model factor in over year 1.
+    return age_f * (1 + (brand_f - 1) * min(1.0, max(0.0, age_years)))
 
 
 # ── Brand depreciation tiers ──────────────────────────────────────────────────
@@ -73,8 +125,17 @@ EXITED_BRANDS = {
 }
 
 
+_BRAND_ALIASES = {"maruti suzuki": "maruti", "tata motors": "tata", "mg motor": "mg",
+                  "vw": "volkswagen", "mercedes-benz": "mercedes"}
+
+
+def _brand_key(brand: str) -> str:
+    b = (brand or "").lower().strip()
+    return _BRAND_ALIASES.get(b, b)
+
+
 def get_brand_tier(brand: str) -> str:
-    brand_lower = brand.lower().strip()
+    brand_lower = _brand_key(brand)
     for tier_name, tier_data in BRAND_TIERS.items():
         if brand_lower in tier_data["brands"]:
             return tier_name
@@ -258,13 +319,12 @@ def india_cliff_factor(
     fuel_lower = fuel_type.lower().strip()
 
     # NCR diesel 10-year cliff
-    if is_ncr and fuel_lower == "diesel":
-        if age_years >= 9:
-            # Approaching the 10-year ban — steep cliff
-            factor *= max(0.15, 1 - 0.30 * (age_years - 8))
-        elif age_years >= 7:
-            # Market starts pricing in the approaching ban
-            factor *= max(0.50, 1 - 0.10 * (age_years - 6))
+    if is_ncr and fuel_lower == "diesel" and age_years > 6:
+        # The market prices in the approaching 10-year limit gradually: such cars
+        # still sell (moved out of NCR on an NOC). Fitted to 13 NCR-registered
+        # diesels aged 7-10.5 on Cars24 (Dec 2026, mostly Innova Crysta) — thin
+        # evidence; the old steep cliff (x0.26 at 10.5y) under-priced them ~2x.
+        factor *= max(0.50, 1 - 0.06 * (age_years - 6))
 
     # NCR petrol 15-year cliff
     if is_ncr and fuel_lower == "petrol":
@@ -292,7 +352,7 @@ def india_cliff_factor(
 
 def model_override_factor(brand: str, model: str) -> float:
     """Layer 5a: Apply model-specific retention overrides."""
-    key = f"{brand.lower().strip()} {model.lower().strip()}"
+    key = f"{_brand_key(brand)} {model.lower().strip()}"
     if key in MODEL_OVERRIDES:
         return MODEL_OVERRIDES[key].get("retention_multiplier", 1.0)
     return 1.0
@@ -338,9 +398,11 @@ def calculate_resale_value(
     service_history: str = "authorized",
     is_new_model_planned: bool = False,
     new_model_launch_months: int = 24,
+    calibrated: bool = True,
 ) -> dict:
     """
     Calculate the estimated resale value using all layers.
+    With calibrated=True (default) the market calibration (layer 6) is applied.
 
     Returns a dict with breakdown of each factor's contribution.
     """
@@ -364,8 +426,12 @@ def calculate_resale_value(
     model_factor = model_override_factor(brand, model)
     launch_factor = new_model_launch_impact(is_new_model_planned, new_model_launch_months)
 
+    # Layer 6: Market calibration
+    market_f = market_factor(age_years, brand, model) if calibrated else 1.0
+
     # Combine all factors
-    combined_factor = km_factor * cliff_factor * exit_factor * owner_factor * cond_factor * model_factor * launch_factor
+    combined_factor = (km_factor * cliff_factor * exit_factor * owner_factor * cond_factor
+                       * model_factor * launch_factor * market_f)
 
     estimated_value = base_value * combined_factor
     estimated_value = max(estimated_value, purchase_price * 0.03)  # floor at 3% scrap value
@@ -387,6 +453,7 @@ def calculate_resale_value(
             "condition": round(cond_factor, 3),
             "model_override": round(model_factor, 3),
             "new_model_launch": round(launch_factor, 3),
+            "market_calibration": round(market_f, 3),
             "combined_multiplier": round(combined_factor, 3),
         },
         "brand_tier": tier,
@@ -436,10 +503,15 @@ def resale_value_over_years(
             bs_norm=bs_norm,
             service_history=service_history,
         )
+        value = rv["estimated_resale_value"]
+        if results:
+            # A car never gains value by getting older (the market calibration
+            # is fitted band by band, so guard against small upticks).
+            value = min(value, results[-1]["resale_value"])
         results.append({
             "year": year,
             "age_years": age,
-            "resale_value": rv["estimated_resale_value"],
+            "resale_value": value,
             "retention_pct": rv["retention_pct"],
             "km_driven": km,
         })

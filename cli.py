@@ -621,7 +621,7 @@ def validate():
 
 
 @validate.command("accuracy")
-@click.option("--source", type=click.Choice(["seed", "cache"]), default="seed", show_default=True)
+@click.option("--source", type=click.Choice(["seed", "market", "cache"]), default="seed", show_default=True)
 @click.option("--threshold", type=float, default=0.8, show_default=True,
               help="Min fraction within ±20% to PASS.")
 @click.option("--json", "as_json", is_flag=True)
@@ -636,6 +636,31 @@ def validate_accuracy(source, threshold, as_json):
     click.echo(render_text(report))
     path = save_report(report)
     click.echo(f"  Saved JSON report: {path}\n")
+
+
+@validate.command("backtest")
+@click.option("--write/--check", default=True, show_default=True,
+              help="--write refits validation/calibration.json and writes a report; --check only scores.")
+@click.option("--json", "as_json", is_flag=True)
+def validate_backtest(write, as_json):
+    """Backtest resale vs real Spinny/Cars24 listings; fit + check on a held-out 30%."""
+    from validation.backtest import run
+    res = run(write=write)
+    cal = res["calibration"]
+    if as_json:
+        _dump_json({k: v for k, v in cal.items()})
+        return
+    b, a = cal["holdout_before"], cal["holdout_after"]
+    click.echo(f"\n  Backtest on {cal['n_listings']} real listings ({cal['n_test']} held out)\n")
+    click.echo(f"  {'':<24}{'before':>10}{'after':>10}")
+    for label, key in (("MAPE %", "mape"), ("median abs. error %", "median_ape"),
+                       ("within ±10% (share)", "within_10"), ("within ±20% (share)", "within_20"),
+                       ("median bias %", "bias")):
+        click.echo(f"  {label:<24}{b[key]:>10}{a[key]:>10}")
+    click.echo(f"\n  Resale range used by the app: x{cal['resale_band']['low']} – x{cal['resale_band']['high']}")
+    if cal.get("report"):
+        click.echo(f"  Report: {cal['report']}")
+    click.echo()
 
 
 if __name__ == "__main__":

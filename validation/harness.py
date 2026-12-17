@@ -32,7 +32,7 @@ def score_listing(listing: dict) -> dict:
         model=listing.get("model", ""),
         fuel_type=listing.get("fuel_type", "petrol"),
         num_owners=listing.get("num_owners", 1),
-        registration_city=listing.get("city", ""),
+        registration_city=listing.get("registration_city", listing.get("city", "")),
     )
     predicted = rv["estimated_resale_value"]
     actual = listing["asking_price"]

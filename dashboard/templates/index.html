@@ -52,6 +52,7 @@
   <aside id="sidebar">
     <nav id="side-nav">
       <button class="nav-item active" data-nav="home" onclick="goHome()"><span class="nav-ic">🏠</span> Home</button>
+      <button class="nav-item" data-nav="plan" onclick="openPlan()"><span class="nav-ic">💰</span> Plan a Car</button>
       <button class="nav-item" data-nav="compare" onclick="openCompare()"><span class="nav-ic">⇄</span> Compare &amp; Switch</button>
       <button class="nav-item" data-nav="scrap" onclick="openScrappage()"><span class="nav-ic">🛢️</span> Scrappage Check</button>
     </nav>
@@ -170,6 +171,15 @@
           <div class="card" id="dep-explainer"></div>
         </details>
 
+        <!-- 5b. Assumptions (thresholds) -->
+        <details id="dev-assumptions" class="fold-section car-only-block">
+          <summary class="section-heading">Assumptions <span class="hint-inline">tweak them to see how much the numbers could move</span></summary>
+          <div class="card assumptions-card">
+            <div id="dev-range"></div>
+            <div class="assume-grid" data-assume-host="device"></div>
+          </div>
+        </details>
+
         <!-- 6. Charts (tabbed) -->
         <div class="chart-tabs" role="tablist">
           <button class="chart-tab active" data-chart="resale" onclick="switchChart('resale')">Value</button>
@@ -206,6 +216,81 @@
           <div id="assumptions-body"></div>
         </details>
       </div>
+    </section>
+
+    <!-- Plan a car (budget planner) -->
+    <section id="plan-panel" class="panel" style="display:none">
+      <div class="panel-header">
+        <div>
+          <h1 class="panel-title">💰 How much car can you afford?</h1>
+          <div class="panel-subtitle">What a new car really costs you each month — value lost, fuel, insurance and servicing — and how far that could swing.</div>
+        </div>
+      </div>
+
+      <div class="controls-card plan-controls">
+        <div class="ctrl-grid">
+          <div class="ctrl-field span3">
+            <label for="pl-budget">All-in monthly budget <span class="ctrl-val"><strong id="pl-budget-label">₹30,000</strong>/month</span></label>
+            <input type="range" id="pl-budget" min="5000" max="150000" step="1000" value="30000" />
+            <div class="ctrl-scale"><span>₹5K</span><span>₹1.5L</span></div>
+          </div>
+          <div class="ctrl-field span3">
+            <label for="pl-years">Keep it for <span class="ctrl-val"><strong id="pl-years-label">7</strong> years</span></label>
+            <input type="range" id="pl-years" min="2" max="15" step="1" value="7" />
+            <div class="ctrl-scale"><span>2</span><span>15</span></div>
+          </div>
+          <div class="ctrl-field span3">
+            <label for="pl-km">Driving <span class="ctrl-val"><strong id="pl-km-label">1,000</strong> km/month</span></label>
+            <input type="range" id="pl-km" min="200" max="4000" step="100" value="1000" />
+            <div class="ctrl-scale"><span>200</span><span>4,000</span></div>
+          </div>
+          <div class="ctrl-field m-half">
+            <label for="pl-fuel">Fuel</label>
+            <select id="pl-fuel">
+              <option value="petrol">Petrol</option><option value="diesel">Diesel</option><option value="cng">CNG</option>
+              <option value="hybrid">Hybrid</option><option value="ev">Electric</option>
+            </select>
+          </div>
+          <div class="ctrl-field m-half"><label for="pl-city">City</label><select id="pl-city"></select></div>
+          <div class="ctrl-field span6">
+            <label>Brand <span class="hint-inline">how well it holds its value</span></label>
+            <div id="pl-tiers" class="tier-chips" role="radiogroup"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="plan-error" class="error-banner" style="display:none"></div>
+      <div id="plan-answer" aria-live="polite"></div>
+
+      <h2 class="section-heading">Monthly cost by car price <span class="info" tabindex="0" data-tip="All-in cost per month of owning a new car for the years you chose: value lost + fuel + insurance + servicing. The band runs from the good case to the bad case.">ⓘ</span></h2>
+      <div class="chart-container tall"><canvas id="plan-chart"></canvas></div>
+      <p class="chart-caption">Line = likely cost. Shaded band = good case to bad case. Dashed line = your budget.</p>
+
+      <h2 class="section-heading">Pick a price to see the numbers</h2>
+      <div class="card plan-pick">
+        <div class="ctrl-field">
+          <label for="pl-price">On-road price <span class="ctrl-val"><strong id="pl-price-label">₹12L</strong> <span class="muted" id="pl-price-sub"></span></span></label>
+          <input type="range" id="pl-price" min="0" max="18" step="1" value="8" />
+        </div>
+        <div id="plan-ranges" class="range-list"></div>
+      </div>
+
+      <details id="plan-accuracy" class="fold-section">
+        <summary class="section-heading">How accurate is the resale estimate? <span class="hint-inline">backtested on real listings</span></summary>
+        <div class="card accuracy-card">
+          <div class="accuracy-stats" id="accuracy-stats"></div>
+          <div class="chart-container tall"><canvas id="accuracy-chart"></canvas></div>
+          <p class="chart-caption" id="accuracy-caption"></p>
+        </div>
+      </details>
+
+      <details id="plan-assumptions" class="fold-section" open>
+        <summary class="section-heading">Assumptions <span class="hint-inline">the thresholds behind every number</span></summary>
+        <div class="card assumptions-card">
+          <p class="assume-intro" id="assume-intro"></p>
+          <div class="assume-grid" data-assume-host="plan"></div>
+        </div>
+      </details>
     </section>
 
     <!-- Compare & Switch -->
@@ -286,10 +371,12 @@
 <nav id="bottom-nav" aria-label="Main">
   <button class="bn-item active" data-nav="home" onclick="goHome()">
     <svg class="bn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
-  <button class="bn-item" data-nav="compare" onclick="openCompare()">
-    <svg class="bn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg><span>Compare</span></button>
+  <button class="bn-item" data-nav="plan" onclick="openPlan()">
+    <svg class="bn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg><span>Plan</span></button>
   <button class="bn-item bn-add" onclick="openAddModal()" aria-label="Add device">
     <span class="bn-plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span>Add</span></button>
+  <button class="bn-item" data-nav="compare" onclick="openCompare()">
+    <svg class="bn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg><span>Compare</span></button>
   <button class="bn-item" data-nav="scrap" onclick="openScrappage()">
     <svg class="bn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span>Ban check</span></button>
 </nav>

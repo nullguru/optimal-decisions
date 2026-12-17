@@ -204,6 +204,14 @@ Start the server first:
 | `POST` | `/api/device/tco` | One-shot analysis from a body (no storage) |
 | `POST` | `/api/device/compare` | Keep-or-switch between two devices |
 | `GET` | `/api/device/types` | Field schema for the add form |
+| `GET` | `/api/assumptions` | Adjustable assumptions (slider specs, good/bad spreads), backtest calibration summary, value tiers |
+| `POST` | `/api/plan/range` | Good / likely / bad numbers for one car (body: device fields + `assumptions`, `holding_years`) |
+| `POST` | `/api/plan/budget` | "How much car can I afford?" sweep (body: `monthly_budget`, `years`, `monthly_km`, `fuel`, `city`, `tier`, `assumptions`) |
+| `GET` | `/api/backtest` | Held-out backtest points (asking price vs. estimate) + accuracy summary |
+
+`POST /api/device/tco` and `/api/devices/<id>/analyse` accept an optional `assumptions` object
+(`resale`, `sell_discount`, `maintenance`, `insurance`, `fuel_inflation`, `discount_rate`; out-of-range
+values are clamped). `/api/device/tco` with `"with_range": true` adds `range` (same shape as `/api/plan/range`).
 
 `POST /api/devices` validates input and returns `400 {"error": "..."}` for: missing brand/model, price ≤ 0, age outside 0–40, negative km.
 
@@ -350,6 +358,8 @@ When analysis has been run, `analysis_cache` is:
 **Useful life:** A car's ends at its registration limit (NCR: diesel 10 years, petrol/CNG 15; otherwise 20). A phone's ends when software updates stop (by tier: iPhone 7 years, premium Android 6, mid 4, budget 3). Resale value drops as updates run out.
 
 **decision:** Keep-or-replace. The current device's cost per year if kept from now (`keep_from_year`) is compared with the best cost per year of the replacement (default: the same model, new). `sell_in_years` is the first year keeping becomes dearer than replacing; `0` means replace now. Past end of life always means replace now.
+
+**Resale values** are calibrated on real Spinny/Cars24 asking prices (`validation/calibration.json`), so the model predicts *dealer retail*; the owner's sale price is that minus `sell_discount` (default 12%, an assumption — not measured). On a held-out 30% of 1,127 listings (Dec 2026) the estimate was within ±20% of the asking price 76% of the time. Ranges (`range.scenarios.good/likely/bad`) are scenarios built from the assumptions, not statistical confidence intervals; the resale part of the spread is the backtest's p10–p90 error.
 
 **Fuel:** Cash figures (`year_by_year`, `cumulative_tco`) include 7% a year fuel inflation. Cost per year and the decision use today's prices so inflation does not bias the answer.
 

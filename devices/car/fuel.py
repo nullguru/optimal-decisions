@@ -51,9 +51,30 @@ FALLBACK_PRICES = {
     },
 }
 
+# Electric cars: ₹ per kWh. Approximate residential tariffs (fallback values),
+# blended with ~20% public fast charging at ~₹20/kWh — most EV owners charge
+# at home. Mileage for EVs is km per kWh.
+_EV_HOME_TARIFF = {
+    "delhi": 7.0, "noida": 7.0, "gurgaon": 7.5, "gurugram": 7.5,
+    "mumbai": 11.0, "pune": 10.5, "bangalore": 7.5, "bengaluru": 7.5,
+    "hyderabad": 8.5, "chennai": 6.5, "kolkata": 8.5, "ahmedabad": 6.5,
+    "jaipur": 8.0, "lucknow": 7.0, "chandigarh": 5.5, "kochi": 7.0,
+    "default": 8.0,
+}
+EV_PUBLIC_SHARE = 0.20
+EV_PUBLIC_RATE = 20.0
+FALLBACK_PRICES["ev"] = {
+    city: round(rate * (1 - EV_PUBLIC_SHARE) + EV_PUBLIC_RATE * EV_PUBLIC_SHARE, 2)
+    for city, rate in _EV_HOME_TARIFF.items()
+}
+
+# Typical real-world efficiency when the owner doesn't enter one
+# (km per litre; km per kg for CNG; km per kWh for EVs).
+DEFAULT_MILEAGE = {"petrol": 15.0, "diesel": 19.0, "cng": 24.0, "hybrid": 22.0, "ev": 7.0}
+
 # CNG is priced per kg; 1 kg CNG ≈ 1.3-1.5 litres petrol equivalent
 CNG_UNIT = "kg"
-FUEL_UNIT = {"petrol": "litre", "diesel": "litre", "cng": "kg"}
+FUEL_UNIT = {"petrol": "litre", "diesel": "litre", "cng": "kg", "ev": "kWh", "hybrid": "litre"}
 
 # Average fuel price inflation rate (last 5 years: ~6-8%)
 DEFAULT_FUEL_INFLATION_RATE = 0.07
@@ -64,8 +85,10 @@ def get_fuel_price_fallback(fuel_type: str, city: str) -> float:
     fuel_lower = fuel_type.lower().strip()
     city_lower = city.lower().strip()
 
+    if fuel_lower in ("electric", "bev"):
+        fuel_lower = "ev"
     if fuel_lower not in FALLBACK_PRICES:
-        fuel_lower = "petrol"
+        fuel_lower = "petrol"   # hybrids run on petrol
 
     prices = FALLBACK_PRICES[fuel_lower]
     return prices.get(city_lower, prices["default"])

@@ -108,6 +108,13 @@ class CarDeviceProfile(DeviceProfile):
             )
             self.purchase_price = self.on_road_breakdown["on_road_price"]
 
+        # Adjustable assumptions (see devices/assumptions.py). 1.0 = the model as built.
+        self.resale_mult = 1.0        # resale prices vs. the model's estimate
+        self.maintenance_mult = 1.0   # servicing & repairs vs. the segment's typical cost
+        self.insurance_mult = 1.0     # premiums vs. the IRDAI-based estimate
+        self.fuel_inflation = self.FUEL_INFLATION
+        self.sell_discount = self.SELL_DISCOUNT  # you sell below the dealer's asking price
+
         # Pre-compute projections once (cache for repeated calls)
         self._max_years_cached = 0
         self._resale_cache = {}
@@ -118,6 +125,9 @@ class CarDeviceProfile(DeviceProfile):
 
     # Fuel price inflation for the cash view (decisions use today's prices).
     FUEL_INFLATION = 0.07
+    # Resale estimates are dealer retail (calibrated on Spinny/Cars24 asking prices);
+    # an owner selling gets roughly this much less. An assumption, not measured.
+    SELL_DISCOUNT = 0.12
 
     @property
     def annual_km(self) -> float:
@@ -135,7 +145,7 @@ class CarDeviceProfile(DeviceProfile):
         )
         self._fuel_cache = fuel_cost_projected(
             self.monthly_km, self.mileage_kmpl, self.fuel_type, self.city,
-            inflation_rate=self.FUEL_INFLATION, max_years=n,
+            inflation_rate=self.fuel_inflation, max_years=n,
         )
         self._fuel_today_cache = fuel_cost_projected(
             self.monthly_km, self.mileage_kmpl, self.fuel_type, self.city,
@@ -157,8 +167,12 @@ class CarDeviceProfile(DeviceProfile):
         self._ensure_projections(max(year, 1))
         # Year 0 = current market value (age=0 means brand new, or current age)
         if year == 0:
-            return self._resale_cache[0]["resale_value"]
-        return self._resale_cache[year]["resale_value"]
+            return self._resale_cache[0]["resale_value"] * self._sale_factor()
+        return self._resale_cache[year]["resale_value"] * self._sale_factor()
+
+    def _sale_factor(self) -> float:
+        """What the owner gets: model (dealer retail) x adjustment x (1 - dealer spread)."""
+        return self.resale_mult * (1.0 - self.sell_discount)
 
     def end_of_life_age(self) -> float:
         """Age at which the car must come off the road where it's registered."""
@@ -183,6 +197,12 @@ class CarDeviceProfile(DeviceProfile):
             state=self.state, compute_on_road=True,
         )
         new.replacement_label = f"a new {self.display_name}"
+        # Same market and cost assumptions for both sides of the comparison.
+        new.resale_mult = self.resale_mult
+        new.sell_discount = self.sell_discount
+        new.maintenance_mult = self.maintenance_mult
+        new.insurance_mult = self.insurance_mult
+        new.fuel_inflation = self.fuel_inflation
         return new
 
     def decision_operating_costs(self, year: int) -> dict:
@@ -197,8 +217,8 @@ class CarDeviceProfile(DeviceProfile):
         i = year - 1
         fuel_cache = self._fuel_today_cache if today_prices else self._fuel_cache
         fuel = fuel_cache[i]["annual_cost"]
-        insurance = self._insurance_cache[i]["total_premium"]
-        maintenance = self._maintenance_cache[i]["total"]
+        insurance = self._insurance_cache[i]["total_premium"] * self.insurance_mult
+        maintenance = self._maintenance_cache[i]["total"] * self.maintenance_mult
         return {
             "fuel": round(fuel),
             "insurance": round(insurance),

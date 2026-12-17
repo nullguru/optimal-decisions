@@ -6,6 +6,13 @@ construct devices the same way (and coerce form values the same way).
 """
 
 from .registry import get_device_class
+from .car.fuel import DEFAULT_MILEAGE
+
+
+def default_mileage(fuel_type: str) -> float:
+    """Typical efficiency for a fuel when the owner didn't enter one."""
+    f = (fuel_type or "petrol").lower()
+    return DEFAULT_MILEAGE.get("ev" if f in ("electric", "bev") else f, 15.0)
 
 _TRUE = {"1", "true", "yes", "on"}
 
@@ -52,7 +59,7 @@ def build_profile(device_type: str, data: dict):
             engine_cc=_int(data, "engine_cc", 1200),
             segment=_str(data, "segment"),
             transmission=_str(data, "transmission", "manual").lower(),
-            mileage_kmpl=_num(data, "mileage_kmpl", 15.0) or 15.0,
+            mileage_kmpl=_num(data, "mileage_kmpl") or default_mileage(_str(data, "fuel_type", "petrol")),
             monthly_km=_num(data, "monthly_km", 1000.0) or 1000.0,
             city=city,
             registration_city=_str(data, "registration_city", city).lower(),

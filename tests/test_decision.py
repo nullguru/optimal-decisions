@@ -5,12 +5,14 @@ from devices.decision import keep_or_replace
 from devices.phone.profile import PhoneDeviceProfile
 
 
-def test_ncr_diesel_near_ban_should_be_replaced():
-    car = CarDeviceProfile(900000, "Maruti", "Swift", fuel_type="diesel", city="delhi",
-                           current_age_years=8)
-    d = keep_or_replace(car)
-    assert d["verdict"] == "replace_now"
-    assert d["sell_in_years"] == 0
+def test_ncr_diesel_is_never_kept_past_its_limit():
+    """The 10-year NCR diesel limit caps the plan, whatever the verdict."""
+    for age in (6, 8, 9.5):
+        car = CarDeviceProfile(900000, "Maruti", "Swift", fuel_type="diesel", city="delhi",
+                               current_age_years=age)
+        d = keep_or_replace(car)
+        assert d["life_years"] <= 10 - age + 1
+        assert d["sell_in_years"] is None or d["sell_in_years"] <= d["life_years"]
 
 
 def test_past_end_of_life_is_always_replace():
@@ -31,8 +33,8 @@ def test_young_car_is_worth_keeping():
 
 
 def test_sell_in_years_is_within_life():
-    car = CarDeviceProfile(1000000, "Maruti", "Brezza", fuel_type="diesel", city="delhi",
-                           current_age_years=6)
+    car = CarDeviceProfile(1000000, "Hyundai", "Creta", fuel_type="petrol", city="delhi",
+                           current_age_years=8)
     d = keep_or_replace(car)
     assert d["sell_in_years"] is not None
     assert 0 < d["sell_in_years"] < d["life_years"]

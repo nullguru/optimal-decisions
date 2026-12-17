@@ -84,6 +84,8 @@ function toggleTheme() {
   try { localStorage.setItem("theme", next); } catch (e) {}
   syncThemeUi();
   if (_lastResult && document.getElementById("device-panel").style.display !== "none") switchChart(_activeChartTab);
+  if (_planData && document.getElementById("plan-panel").style.display !== "none") renderPlanChart();
+  if (_accuracyData && document.getElementById("plan-accuracy").open) renderAccuracyChart();
 }
 
 function syncThemeUi() {
@@ -94,9 +96,9 @@ function syncThemeUi() {
 }
 
 // ── Navigation ─────────────────────────────────────────────────────
-const PANELS = ["home-panel", "device-panel", "compare-panel", "scrappage-panel", "empty-state"];
+const PANELS = ["home-panel", "device-panel", "plan-panel", "compare-panel", "scrappage-panel", "empty-state"];
 
-const TOP_TITLES = { "compare-panel": "Compare & Switch", "scrappage-panel": "Ban check" };
+const TOP_TITLES = { "compare-panel": "Compare & Switch", "scrappage-panel": "Ban check", "plan-panel": "Plan a car" };
 
 function showPanel(id, nav) {
   PANELS.forEach(p => { document.getElementById(p).style.display = p === id ? "" : "none"; });
@@ -139,6 +141,7 @@ function viewHash(state) {
   if (state.view === "device") return `#device/${state.id}`;
   if (state.view === "compare") return "#compare";
   if (state.view === "scrap") return "#ban-check";
+  if (state.view === "plan") return "#plan";
   return location.pathname;
 }
 
@@ -157,6 +160,7 @@ async function routeTo(state) {
     if (state.view === "device" && state.id) await selectDevice(state.id);
     else if (state.view === "compare") await openCompare();
     else if (state.view === "scrap") await openScrappage();
+    else if (state.view === "plan") await openPlan();
     else await goHome();
   } finally {
     _restoring = false;
@@ -179,6 +183,7 @@ function stateFromUrl() {
   if (h.startsWith("device/")) return { view: "device", id: h.slice(7) };
   if (h === "compare") return { view: "compare" };
   if (h === "ban-check") return { view: "scrap" };
+  if (h === "plan") return { view: "plan" };
   const q = new URLSearchParams(location.search);
   if (q.get("view") === "compare") return { view: "compare" };
   return { view: "home" };
@@ -194,6 +199,8 @@ window.addEventListener("offline", () => setOffline(true));
 function destroyCharts() {
   if (_chart) { _chart.destroy(); _chart = null; }
   if (_compareChart) { _compareChart.destroy(); _compareChart = null; }
+  if (typeof _planChart !== "undefined" && _planChart) { _planChart.destroy(); _planChart = null; }
+  if (typeof _accuracyChart !== "undefined" && _accuracyChart) { _accuracyChart.destroy(); _accuracyChart = null; }
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -438,6 +445,8 @@ async function setupLiveControls(device) {
   document.querySelectorAll("#device-controls .car-only").forEach(el => { el.style.display = isCar ? "" : "none"; });
   document.querySelectorAll("#device-controls .owned-only").forEach(el => { el.style.display = owned ? "" : "none"; });
   document.getElementById("dep-section").style.display = isCar ? "" : "none";
+  document.getElementById("dev-assumptions").style.display = isCar ? "" : "none";
+  if (isCar) renderAssumptions_(() => { markDirty(true); scheduleLive(); });
 
   if (isCar) {
     const ref = await referenceData();
@@ -529,6 +538,7 @@ function currentControlPayload() {
   }
   const rep = document.getElementById("ctl-replacement").value;
   payload.replacement_id = rep || "";
+  if (d.device_type === "car") { payload.assumptions = _assume; payload.with_range = true; }
   return payload;
 }
 
@@ -575,6 +585,7 @@ async function saveLive() {
     await api(`/api/devices/${_activeDevice.id}`, payload, "PATCH");
     const result = await api(`/api/devices/${_activeDevice.id}/analyse`, {
       holding_years: payload.holding_years, replacement_id: payload.replacement_id,
+      assumptions: payload.assumptions,
     });
     _activeDevice.fields = Object.assign({}, _activeDevice.fields, payload);
     _activeDevice.analysis_cache = { holding_years: payload.holding_years, result };
@@ -812,8 +823,10 @@ function renderAnalysisResults(result) {
       note: "past depreciation",
       tip: "Money already lost to depreciation. You can't get it back by keeping or selling, so it doesn't affect the advice." });
   }
+  const rg = result.range && result.range.scenarios;
   cards.push({ label: `Keeping it ${plural(plan, "more year")}`, value: fmtL(s.plan_cost), accent: true,
-    note: `≈ ${fmtL(s.plan_cost_per_year)}/yr · then sell for ~${fmtL(s.final_resale_value)}`,
+    note: rg ? `range ${fmtL(rg.good.total_cost)} – ${fmtL(rg.bad.total_cost)} · then sell for ~${fmtL(s.final_resale_value)}`
+             : `≈ ${fmtL(s.plan_cost_per_year)}/yr · then sell for ~${fmtL(s.final_resale_value)}`,
     tip: "Value lost plus running costs (fuel, insurance, maintenance) over your plan, as cash." });
   document.getElementById("summary-cards").innerHTML = cards.map(c => `
     <div class="stat-card${c.accent ? " accent" : ""}">
@@ -822,6 +835,14 @@ function renderAnalysisResults(result) {
       ${c.note ? `<div class="stat-note">${c.note}</div>` : ""}
     </div>`).join("");
 
+  const devRange = document.getElementById("dev-range");
+  if (rg) {
+    const n = changedCount();
+    devRange.innerHTML = `<p class="assume-intro">Keeping it ${plural(plan, "more year")} and then selling, as a range${n ? ` <span class="pill-changed">${n} changed</span>` : ""}:</p>` +
+      rangesHTML(rg, result.range.scenarios.likely.years);
+  } else {
+    devRange.innerHTML = "";
+  }
   renderBreakdownTable(result);
   renderAssumptions(result);
   attachTooltips();
@@ -1477,3 +1498,420 @@ async function renderScrappageBanner(device) {
     el.innerHTML = (o.urgency === "high" || o.urgency === "critical") ? scrappageCardHTML(o, false) : "";
   } catch (e) { el.innerHTML = ""; }
 }
+
+// ══ Assumptions (the model's thresholds) ════════════════════════════
+// One set of assumptions, shared by the planner and every car page, saved
+// in this browser. Each number on screen becomes a good / likely / bad range.
+let _assumeSpec = null;
+let _assume = (() => { try { return JSON.parse(localStorage.getItem("assumptions") || "{}"); } catch (e) { return {}; } })();
+
+async function assumeSpec() {
+  if (!_assumeSpec) _assumeSpec = await api("/api/assumptions");
+  return _assumeSpec;
+}
+
+function assumeValue(spec) {
+  const v = _assume[spec.key];
+  return v === undefined ? spec.default : v;
+}
+
+function fmtAssume(spec, v) {
+  if (spec.unit === "x") return `×${Number(v).toFixed(2)}`;
+  return `${(v * 100).toFixed(1)}%`;
+}
+
+function assumeCaseText(spec) {
+  const fmt = (v) => spec.how === "add"
+    ? `${v >= 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(1)} pts`
+    : `×${Number(v).toFixed(2)}`;
+  return `good case ${fmt(spec.good)} · bad case ${fmt(spec.bad)}`;
+}
+
+function changedCount() {
+  if (!_assumeSpec) return 0;
+  return _assumeSpec.assumptions.filter(a => Math.abs(assumeValue(a) - a.default) > 1e-9).length;
+}
+
+// Draw the sliders into every host on the page ("plan" and "device").
+async function renderAssumptions_(onChange) {
+  const spec = await assumeSpec();
+  const cal = spec.calibration, after = cal && cal.holdout_after;
+  const resaleSpec = spec.assumptions.find(a => a.key === "resale");
+  const backtest = after
+    ? `Resale values are calibrated on <b>${cal.n_listings.toLocaleString("en-IN")} real listings</b> from Spinny and Cars24.
+       On ${cal.n_test} listings held back from the fit, ${Math.round(after.within_20)}% were within ±20% of the asking price
+       (typical miss ${after.median_ape}%), so the resale range runs ×${resaleSpec.bad.toFixed(2)} to ×${resaleSpec.good.toFixed(2)}:
+       the 10th to 90th percentile of that error.`
+    : `The resale spread comes from a ${esc(spec.resale_band_source)}.`;
+  document.getElementById("assume-intro").innerHTML =
+    `Each number is shown as a range: the <b>good case</b> nudges every assumption in your favour, the <b>bad case</b> against you. ${backtest}`;
+  document.querySelectorAll("[data-assume-host]").forEach(host => {
+    const which = host.dataset.assumeHost;
+    host.innerHTML = spec.assumptions.map(a => {
+      const v = assumeValue(a);
+      const changed = Math.abs(v - a.default) > 1e-9;
+      return `<div class="assume-row${changed ? " changed" : ""}" data-key="${a.key}">
+        <div class="assume-head">
+          <label for="as-${which}-${a.key}">${esc(a.label)} <span class="info" tabindex="0" data-tip="${esc(a.help)}">ⓘ</span></label>
+          <span class="assume-val">${fmtAssume(a, v)}</span>
+        </div>
+        <input type="range" id="as-${which}-${a.key}" min="${a.min}" max="${a.max}" step="${a.step}" value="${v}"
+               data-key="${a.key}" aria-describedby="as-${which}-${a.key}-note" />
+        <div class="assume-note" id="as-${which}-${a.key}-note">
+          <span>${assumeCaseText(a)}</span>
+          <button type="button" class="link-btn" data-reset="${a.key}" ${changed ? "" : "hidden"}>reset to ${fmtAssume(a, a.default)}</button>
+        </div>
+      </div>`;
+    }).join("") + `<div class="assume-foot"><button type="button" class="link-btn" data-reset="all" ${changedCount() ? "" : "hidden"}>Reset all assumptions</button></div>`;
+
+    host.querySelectorAll('input[type="range"]').forEach(inp => {
+      inp.oninput = () => {
+        const a = spec.assumptions.find(x => x.key === inp.dataset.key);
+        _assume[a.key] = parseFloat(inp.value);
+        const row = inp.closest(".assume-row");
+        row.querySelector(".assume-val").textContent = fmtAssume(a, _assume[a.key]);
+        const changed = Math.abs(_assume[a.key] - a.default) > 1e-9;
+        row.classList.toggle("changed", changed);
+        row.querySelector("[data-reset]").hidden = !changed;
+        host.querySelector('[data-reset="all"]').hidden = !changedCount();
+        saveAssume();
+        onChange();
+      };
+    });
+    host.querySelectorAll("[data-reset]").forEach(btn => {
+      btn.onclick = () => {
+        if (btn.dataset.reset === "all") _assume = {};
+        else delete _assume[btn.dataset.reset];
+        saveAssume();
+        renderAssumptions_(onChange);
+        onChange();
+      };
+    });
+  });
+  attachTooltips();
+}
+
+function saveAssume() {
+  try { localStorage.setItem("assumptions", JSON.stringify(_assume)); } catch (e) {}
+}
+
+// A metric as a range bar: the good–bad span, with a dot at the likely value.
+function rangeRowHTML(label, sc, key, fmtFn, scaleMax, opts = {}) {
+  const g = sc.good[key], l = sc.likely[key], b = sc.bad[key];
+  const lo = Math.min(g, b), hi = Math.max(g, b);
+  const pct = (v) => Math.max(0, Math.min(100, (v / scaleMax) * 100));
+  return `<div class="range-row">
+    <div class="rr-top"><span class="rr-label">${label}</span><span class="rr-likely">${fmtFn(l)}</span></div>
+    <div class="rr-track"><span class="rr-span" style="left:${pct(lo)}%;width:${Math.max(pct(hi) - pct(lo), 1.2)}%"></span>
+      <span class="rr-dot" style="left:${pct(l)}%"></span></div>
+    <div class="rr-ends"><span>${opts.higherIsBetter ? "bad" : "good"} ${fmtFn(lo)}</span><span>${opts.higherIsBetter ? "good" : "bad"} ${fmtFn(hi)}</span></div>
+  </div>`;
+}
+
+const fmtKm = (v) => `₹${Number(v).toFixed(1)}/km`;
+const fmtMo = (v) => `${fmtL(v)}/mo`;
+
+function rangesHTML(sc, years) {
+  const totalMax = Math.max(sc.bad.total_cost, sc.good.total_cost) * 1.08;
+  return [
+    rangeRowHTML(`Total cost over ${plural(years, "year")}`, sc, "total_cost", fmtL, totalMax),
+    rangeRowHTML("Per month, all-in", sc, "per_month", fmtMo, Math.max(sc.bad.per_month, sc.good.per_month) * 1.08),
+    rangeRowHTML("Per km", sc, "per_km", fmtKm, Math.max(sc.bad.per_km, sc.good.per_km) * 1.08),
+    rangeRowHTML("Value lost", sc, "value_lost", fmtL, totalMax),
+    rangeRowHTML("Fuel, insurance &amp; servicing", sc, "running_costs", fmtL, totalMax),
+    rangeRowHTML("Resale at the end", sc, "resale_at_end", fmtL, Math.max(sc.good.resale_at_end, sc.bad.resale_at_end) * 1.08, { higherIsBetter: true }),
+  ].join("");
+}
+
+// ══ Plan a car ══════════════════════════════════════════════════════
+let _planChart = null;
+let _planData = null;
+let _planTier = localStorage.getItem("planTier") || "good";
+let _planTimer = null;
+let _planSeq = 0;
+let _planPick = null;   // index into the price rows shown in "pick a price"
+let _planPickManual = false;   // true once the user moves that slider themselves
+
+// ── Backtest: how accurate is the resale estimate? ────────────────
+let _accuracyData = null, _accuracyChart = null;
+
+async function openAccuracy() {
+  if (!_accuracyData) {
+    try {
+      _accuracyData = await fetch("/api/backtest").then(r => r.json());
+    } catch (e) {
+      document.getElementById("accuracy-caption").textContent = "Couldn't load the backtest. Check your connection.";
+      return;
+    }
+  }
+  const d = _accuracyData;
+  if (!d.available) {
+    document.getElementById("accuracy-caption").textContent = "No backtest data yet (run: cli.py validate backtest).";
+    return;
+  }
+  const s = d.summary, a = s.holdout_after || {}, b = s.holdout_before || {};
+  const tile = (big, small, note) => `<div class="acc-stat"><b>${big}</b><span>${small}</span>${note ? `<em>${note}</em>` : ""}</div>`;
+  document.getElementById("accuracy-stats").innerHTML =
+    tile(`${Math.round(a.within_20)}%`, "of estimates within ±20% of the real price", b.within_20 != null ? `was ${Math.round(b.within_20)}% before calibrating` : "") +
+    tile(`${a.median_ape}%`, "typical miss (median)", b.median_ape != null ? `was ${b.median_ape}%` : "") +
+    tile((s.n_listings || 0).toLocaleString("en-IN"), "real listings from Spinny & Cars24", `${s.n_test} held back to test`);
+  document.getElementById("accuracy-caption").innerHTML =
+    `Each dot is a real used car${d.as_of ? ` listed on ${esc(d.as_of)}` : ""}, not used to fit the model. On the line = our estimate matched its asking price;
+     the dashed lines are ±20%. Asking prices are dealer prices: when you sell, expect less (the "Selling below dealer price" assumption).
+     New prices are today's, from CarWale.`;
+  renderAccuracyChart();
+}
+
+// Label only the 1-2-5 steps of a log axis, as short lakh amounts.
+function logTick(v) {
+  const m = v / Math.pow(10, Math.floor(Math.log10(v) + 1e-9));
+  if (![1, 2, 5].some(k => Math.abs(m - k) < 1e-6)) return "";
+  return v >= 1e5 ? `₹${+(v / 1e5).toFixed(1)}L` : `₹${Math.round(v / 1e3)}K`;
+}
+
+function renderAccuracyChart() {
+  const d = _accuracyData;
+  if (!d || !d.available) return;
+  const grid = cssVar("--border"), text = cssVar("--text-muted");
+  const pts = (src) => d.points.filter(p => p.source === src).map(p => ({ x: p.predicted, y: p.actual, p }));
+  const all = d.points.flatMap(p => [p.predicted, p.actual]);
+  const lo = Math.min(...all) * 0.9, hi = Math.max(...all) * 1.1;
+  const line = (k) => [{ x: lo, y: lo * k }, { x: hi, y: hi * k }];
+  const dot = (color) => ({ backgroundColor: color + "99", borderColor: color, borderWidth: 1, pointRadius: isMobile() ? 2.5 : 3.5, showLine: false });
+  if (_accuracyChart) _accuracyChart.destroy();
+  _accuracyChart = new Chart(document.getElementById("accuracy-chart"), {
+    type: "scatter",
+    data: { datasets: [
+      { label: "Spinny", data: pts("spinny"), ...dot(ACCENT) },
+      { label: "Cars24", data: pts("cars24"), ...dot(SAGE) },
+      { label: "Exact", data: line(1), type: "line", borderColor: text, borderWidth: 1.5, pointRadius: 0, fill: false },
+      { label: "+20%", data: line(1.2), type: "line", borderColor: text, borderDash: [5, 5], borderWidth: 1, pointRadius: 0, fill: false },
+      { label: "−20%", data: line(0.8), type: "line", borderColor: text, borderDash: [5, 5], borderWidth: 1, pointRadius: 0, fill: false },
+    ] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: "top", labels: { font: { size: 11 }, color: text, boxWidth: 10,
+          filter: i => ["Spinny", "Cars24"].includes(i.text) } },
+        tooltip: {
+          filter: i => !!(i.raw && i.raw.p),
+          callbacks: {
+            title: (items) => items[0].raw.p.label,
+            label: (c) => {
+              const p = c.raw.p, err = Math.round((p.predicted / p.actual - 1) * 100);
+              return [` ${p.variant}`, ` ${Math.round(p.km).toLocaleString("en-IN")} km · ${p.city}`,
+                      ` Asking ${fmtL(p.actual)} · we said ${fmtL(p.predicted)} (${err > 0 ? "+" : ""}${err}%)`,
+                      ` New today ${fmtL(p.new_price)}`];
+            },
+          },
+        },
+      },
+      scales: {
+        x: { type: "logarithmic", min: lo, max: hi,
+             title: { display: true, text: "Our estimate", color: text, font: { size: 11 } },
+             ticks: { color: text, font: { size: 11 }, autoSkip: false, maxRotation: 0,
+                      callback: logTick },
+             grid: { color: grid } },
+        y: { type: "logarithmic", min: lo, max: hi,
+             title: { display: true, text: "Real asking price", color: text, font: { size: 11 } },
+             ticks: { color: text, font: { size: 11 },
+                      callback: logTick },
+             grid: { color: grid } },
+      },
+    },
+  });
+}
+
+async function openPlan() {
+  pushView({ view: "plan" });
+  _activeDeviceId = null;
+  destroyCharts();
+  showPanel("plan-panel", "plan");
+  try {
+    const [ref, spec] = await Promise.all([referenceData(), assumeSpec()]);
+    const citySel = document.getElementById("pl-city");
+    if (!citySel.options.length) {
+      const saved = localStorage.getItem("planCity") || "Delhi";
+      citySel.innerHTML = ref.cities.slice().sort().map(c => `<option ${c.toLowerCase() === saved.toLowerCase() ? "selected" : ""}>${esc(c)}</option>`).join("");
+    }
+    if (!_allDevices.length) loadDevices().catch(() => {});   // sidebar, when opened from a link
+    const acc = document.getElementById("plan-accuracy");
+    acc.ontoggle = () => { if (acc.open) openAccuracy(); };
+    if (acc.open) openAccuracy();
+    const tierOrder = ["excellent", "good", "average", "poor"].filter(k => spec.value_tiers[k]);
+    document.getElementById("pl-tiers").innerHTML = tierOrder.map(k => [k, spec.value_tiers[k]]).map(([k, t]) =>
+      `<button type="button" class="tier-chip${k === _planTier ? " active" : ""}" role="radio" aria-checked="${k === _planTier}"
+         data-tier="${k}" title="${esc(t.examples)}"><b>${esc(t.label)}</b><span>${esc(t.examples)}</span></button>`).join("");
+    document.querySelectorAll(".tier-chip").forEach(b => b.onclick = () => {
+      _planTier = b.dataset.tier;
+      try { localStorage.setItem("planTier", _planTier); } catch (e) {}
+      document.querySelectorAll(".tier-chip").forEach(x => { x.classList.toggle("active", x === b); x.setAttribute("aria-checked", String(x === b)); });
+      schedulePlan();
+    });
+    const bind = (id, labelId, fmtFn) => {
+      const el = document.getElementById(id);
+      const saved = localStorage.getItem("plan-" + id);
+      if (saved) el.value = saved;
+      const upd = () => { document.getElementById(labelId).textContent = fmtFn(el.value); };
+      upd();
+      el.oninput = () => { upd(); try { localStorage.setItem("plan-" + id, el.value); } catch (e) {} schedulePlan(); };
+    };
+    bind("pl-budget", "pl-budget-label", v => fmt(v));
+    bind("pl-years", "pl-years-label", v => v);
+    bind("pl-km", "pl-km-label", v => Number(v).toLocaleString("en-IN"));
+    const fuel = document.getElementById("pl-fuel");
+    fuel.value = localStorage.getItem("planFuel") || "petrol";
+    fuel.onchange = () => { try { localStorage.setItem("planFuel", fuel.value); } catch (e) {} schedulePlan(); };
+    citySel.onchange = () => { try { localStorage.setItem("planCity", citySel.value); } catch (e) {} schedulePlan(); };
+    document.getElementById("pl-price").oninput = (e) => { _planPick = parseInt(e.target.value, 10); _planPickManual = true; renderPlanPick(); renderPlanChart(); };
+    document.getElementById("plan-assumptions").open = !isMobile();
+    await renderAssumptions_(() => { schedulePlan(); if (_activeDevice) scheduleLive(); });
+    await runPlan();
+  } catch (e) {
+    showPlanError(e.message);
+  }
+}
+
+function showPlanError(msg) {
+  const el = document.getElementById("plan-error");
+  el.textContent = msg ? `Couldn't work it out: ${msg}` : "";
+  el.style.display = msg ? "" : "none";
+}
+
+function schedulePlan() {
+  clearTimeout(_planTimer);
+  _planTimer = setTimeout(runPlan, 200);
+}
+
+async function runPlan() {
+  const seq = ++_planSeq;
+  const body = {
+    monthly_budget: parseFloat(document.getElementById("pl-budget").value),
+    years: parseInt(document.getElementById("pl-years").value, 10),
+    monthly_km: parseInt(document.getElementById("pl-km").value, 10),
+    fuel_type: document.getElementById("pl-fuel").value,
+    city: document.getElementById("pl-city").value,
+    tier: _planTier,
+    assumptions: _assume,
+  };
+  try {
+    const data = await api("/api/plan/budget", body);
+    if (seq !== _planSeq) return;
+    showPlanError("");
+    _planData = data;
+    // Default pick: the car that fits the budget in the likely case.
+    const fit = data.budget && data.budget.fits.likely.on_road;
+    const rows = data.rows;
+    const slider = document.getElementById("pl-price");
+    slider.max = rows.length - 1;
+    // Follow the budget until the user picks a price themselves.
+    if (_planPick === null || _planPick >= rows.length || !_planPickManual) {
+      let idx = 0;
+      if (fit) rows.forEach((r, i) => { if (r.on_road <= fit) idx = i; });
+      _planPick = idx;
+    }
+    slider.value = _planPick;
+    renderPlanAnswer();
+    renderPlanChart();
+    renderPlanPick();
+  } catch (e) {
+    if (seq === _planSeq) showPlanError(e.message);
+  }
+}
+
+function renderPlanAnswer() {
+  const d = _planData, b = d.budget;
+  const el = document.getElementById("plan-answer");
+  const yrs = plural(d.years, "year");
+  if (!b) { el.innerHTML = ""; return; }
+  const f = b.fits;
+  if (!f.likely.on_road) {
+    const cheapest = d.rows[0];
+    el.innerHTML = `<div class="headline-card sell">
+      <div class="headline-badge">YOUR BUDGET</div>
+      <div class="headline-main">${fmt(b.monthly)}/month is tight</div>
+      <p class="headline-note">Even a car around ${fmtL(cheapest.on_road)} on-road costs about <b>${fmtL(cheapest.likely.per_month)}/month</b> all-in over ${yrs}.
+        Try keeping it longer, driving less, or a used car.</p></div>`;
+    return;
+  }
+  const low = f.bad.on_road, high = f.good.on_road;
+  el.innerHTML = `<div class="headline-card keep">
+    <div class="headline-badge">WITH ${fmt(b.monthly).toUpperCase()} A MONTH, ALL-IN</div>
+    <div class="headline-main">Aim for about ${fmtL(f.likely.on_road)} <span class="headline-sub">on-road</span></div>
+    <p class="headline-note">That's roughly ${fmtL(f.likely.ex_showroom)} ex-showroom, kept ${yrs} and driven ${Number(d.monthly_km).toLocaleString("en-IN")} km a month.
+      If costs run high, stay near <b>${low ? fmtL(low) : "—"}</b>; if they run low, you could stretch to <b>${high ? fmtL(high) : "—"}</b>.</p>
+    <div class="headline-eol">"All-in" = value the car loses + fuel + insurance + servicing. It is not an EMI: loan interest, parking and tolls are extra.</div>
+  </div>`;
+}
+
+function renderPlanChart() {
+  const d = _planData;
+  if (!d) return;
+  const budget = d.budget ? d.budget.monthly : null;
+  // Keep the chart readable: stop a little past where cars get far above budget.
+  let rows = d.rows;
+  if (budget) {
+    const cut = rows.findIndex(r => r.likely.per_month > budget * 2.2);
+    if (cut > 6) rows = rows.slice(0, cut + 1);
+  }
+  const pts = (k) => rows.map(r => ({ x: r.on_road, y: r[k].per_month }));
+  const grid = cssVar("--border"), text = cssVar("--text-muted");
+  const xs = rows.map(r => r.on_road);
+  const datasets = [
+    { label: "Good case", data: pts("good"), borderColor: "transparent", backgroundColor: BAND_FILL, pointRadius: 0, fill: false, tension: 0.3 },
+    { label: "Bad case", data: pts("bad"), borderColor: "transparent", backgroundColor: BAND_FILL, pointRadius: 0, fill: "-1", tension: 0.3 },
+    { label: "Likely cost", data: pts("likely"), borderColor: ACCENT, backgroundColor: ACCENT, borderWidth: 2.5, pointRadius: 2, tension: 0.3, fill: false },
+  ];
+  if (budget) {
+    datasets.push({ label: "Your budget", data: [{ x: xs[0], y: budget }, { x: xs[xs.length - 1], y: budget }],
+      borderColor: SAGE, borderDash: [6, 5], borderWidth: 2, pointRadius: 0, fill: false });
+  }
+  const pick = d.rows[_planPick];
+  if (pick && pick.on_road <= xs[xs.length - 1]) {
+    datasets.push({ label: "Picked", data: [{ x: pick.on_road, y: pick.likely.per_month }],
+      borderColor: ACCENT, backgroundColor: cssVar("--surface"), pointRadius: 7, pointBorderWidth: 3, showLine: false });
+  }
+  if (_planChart) _planChart.destroy();
+  _planChart = new Chart(document.getElementById("plan-chart"), {
+    type: "line",
+    data: { datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: "nearest", axis: "x", intersect: false },
+      plugins: {
+        legend: { position: "top", labels: { font: { size: 11 }, color: text, boxWidth: 12,
+          filter: i => !["Good case", "Picked"].includes(i.text) && (i.text !== "Bad case") } },
+        tooltip: {
+          filter: i => i.dataset.label === "Likely cost",
+          callbacks: {
+            title: (items) => `${fmtL(items[0].parsed.x)} on-road`,
+            label: (c) => {
+              const r = rows[c.dataIndex];
+              return [` Likely ${fmtL(r.likely.per_month)}/month`, ` Range ${fmtL(r.good.per_month)} – ${fmtL(r.bad.per_month)}`];
+            },
+          },
+        },
+      },
+      scales: {
+        x: { type: "linear", min: xs[0], max: xs[xs.length - 1],
+             title: { display: true, text: "On-road price", color: text, font: { size: 11 } },
+             ticks: { ...xTicks(text), callback: v => fmtL(v) }, grid: { display: false } },
+        y: { beginAtZero: true, title: { display: !isMobile(), text: "All-in cost per month", color: text, font: { size: 11 } },
+             ticks: { callback: v => fmtL(v), font: { size: 11 }, color: text }, grid: { color: grid } },
+      },
+    },
+  });
+}
+
+function renderPlanPick() {
+  const d = _planData;
+  const r = d.rows[_planPick];
+  if (!r) return;
+  document.getElementById("pl-price-label").textContent = fmtL(r.on_road);
+  document.getElementById("pl-price-sub").textContent = `· ${fmtL(r.ex_showroom)} ex-showroom · ${SEGMENT_NAMES[r.segment] || r.segment}`;
+  document.getElementById("plan-ranges").innerHTML =
+    `<p class="hint-inline pad0">A typical new ${esc(SEGMENT_NAMES[r.segment] || r.segment)} at this price, kept ${plural(d.years, "year")}:</p>` +
+    rangesHTML({ good: r.good, likely: r.likely, bad: r.bad }, d.years);
+}
+
+const SEGMENT_NAMES = { hatchback: "hatchback", compact_suv: "compact SUV / sedan", mid_suv: "mid-size SUV", full_suv: "large SUV", luxury: "luxury car" };

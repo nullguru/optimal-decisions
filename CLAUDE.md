@@ -40,11 +40,12 @@ decisions/
 │   ├── __init__.py            # Exports CarDeviceProfile, PhoneDeviceProfile
 │   ├── base.py                # DeviceProfile ABC + calculate_device_tco() + euac_series()
 │   ├── decision.py            # keep_or_replace(): the keep/replace verdict
+│   ├── assumptions.py         # adjustable assumptions, good/likely/bad ranges, budget planner
 │   ├── factory.py             # build_profile(): stored fields → profile (used by CLI + API)
 │   ├── registry.py            # DEVICE_REGISTRY dict mapping type → class + form schema
 │   ├── car/
 │   │   ├── profile.py         # CarDeviceProfile — wires car sub-modules together
-│   │   ├── depreciation.py    # Resale value curves by brand/segment/city
+│   │   ├── depreciation.py    # Resale value curves by brand/segment/city (+ market calibration layer)
 │   │   ├── fuel.py            # City fuel prices + inflation projection
 │   │   ├── insurance.py       # IRDAI IDV tables + add-on premiums
 │   │   ├── maintenance.py     # Bathtub-curve maintenance cost by segment
@@ -55,7 +56,14 @@ decisions/
 │   └── phone/
 │       ├── profile.py         # PhoneDeviceProfile
 │       └── depreciation.py    # Tier tables, model→tier rules, software support years
-├── tests/                     # pytest suite (engine, car, phone, decision, API)
+├── validation/
+│   ├── market.py              # fetch + parse real listings (Spinny API, Cars24) + CarWale new prices
+│   ├── backtest.py            # fit calibration on 70%, score on held-out 30%, write report
+│   ├── calibration.json       # fitted factors + resale band (read by the model and the UI)
+│   ├── fixtures/market_listings.json  # the real listings used (with URLs and matched new price)
+│   ├── BACKTEST.md            # latest backtest report (dated copies go to reports/, git-ignored)
+│   └── reports/
+├── tests/                     # pytest suite (engine, car, phone, decision, API, assumptions, backtest)
 ├── charts/                    # Pre-generated PNG charts (static, not updated by CLI)
 └── indian-car-market-data.json # Reference data used by depreciation models
 ```
@@ -87,7 +95,7 @@ It then opens full-screen with its own icon. Offline caching (the service worker
 
 - Phone layout = everything inside `@media (max-width: 760px)` in `style.css`. Above that width (iPad, desktop) the sidebar layout is used.
 - On phones the page scrolls as a whole; the title bar (back arrow + screen title) and the bottom tab bar are sticky/fixed and respect safe areas (notches).
-- Screens push browser history (`#device/<id>`, `#compare`, `#ban-check`), so the phone's back gesture works and links open the right screen.
+- Screens push browser history (`#device/<id>`, `#compare`, `#ban-check`, `#plan`), so the phone's back gesture works and links open the right screen.
 - Device page on phones: controls fold into one summary line, the value explainer is folded, the sell-in table becomes a tappable list, and unsaved changes show a save bar above the tab bar.
 - When you change `app.js`, `style.css` or `sw.js`, restart the server: file URLs carry a hash of their contents (`ASSET_VERSION` in `app.py`) so phones pick up the new version.
 
@@ -206,7 +214,9 @@ EUAC spreads the cost of owning for N years into an equal yearly amount in today
 - *Sunk cost:* an owned device starts from its market value today, not its purchase price. What was already lost is reported (`summary.already_lost`) but never affects advice.
 - *Horizon-independent:* the best sell year is searched over the device's whole useful life (`life_years()`), not the user's plan, so changing the plan slider never moves the answer.
 - *Useful life:* cars end at the registration limit (NCR diesel 10, NCR petrol/CNG 15, else 20); phones end when software support ends.
-- *Fuel:* 7% inflation appears in cash figures only; costs per year and decisions use today's prices.
+- *Fuel:* 7% inflation appears in cash figures only; costs per year and decisions use today's prices. EVs use electricity tariffs (80% home, 20% public charging).
+- *Resale:* calibrated to dealer asking prices; what the owner gets = that × (1 − `sell_discount`). A car's projected value never rises with age.
+- *Ranges:* good / likely / bad cases come from the adjustable assumptions in `devices/assumptions.py`; they are scenarios, not confidence intervals.
 - *Keep or replace* (`devices/decision.py`): keep while the cost of keeping from year s is below the replacement's best cost per year; replace now if past end of life.
 
 ---
@@ -226,8 +236,24 @@ EUAC spreads the cost of owning for N years into an equal yearly amount in today
 
 ```bash
 .venv/bin/python -m pytest -q          # unit + API tests (uses a temp store, never touches data/)
-.venv/bin/python cli.py validate accuracy   # model vs. real listings
+.venv/bin/python cli.py validate backtest --check   # score the model on held-out real listings
 ```
+
+### Backtest and calibration
+
+The resale model is checked against real used-car listings:
+
+1. `python -m validation.market fetch <raw_dir>` downloads Spinny (API, 5 cities × 5 pages), Cars24 model pages
+   and CarWale new-car pages into `<raw_dir>` (needs www.cars24.com, api.spinny.com, www.carwale.com allowed).
+2. `python -m validation.market build <raw_dir>` matches every listing to the closest variant on sale today
+   (same fuel and gearbox, most trim words in common) and writes `validation/fixtures/market_listings.json`.
+3. `cli.py validate backtest` (or `python -m validation.backtest`) fits an age curve, brand-tier and per-model
+   factors on a stable 70% split, scores the other 30%, writes `validation/calibration.json` and a report.
+
+Conventions: everything is in today's rupees (today's new price vs. today's asking price). Asking prices are dealer
+retail; the owner's sale price applies `sell_discount` (default 12%, adjustable, not measured). The NCR age rules
+follow the registration RTO, not the listing city. Refit when the data is refreshed; tests guard that the calibration
+beats the raw model on the held-out set.
 
 ### Smoke test
 

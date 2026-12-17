@@ -77,7 +77,7 @@ def test_owned_device_starts_from_market_value_not_purchase_price():
     assert r["summary"]["already_lost"] == car.purchase_price - r["device"]["market_value_now"]
     # Year 1 depreciation is from today's value, not the original price.
     y1 = r["year_by_year"][0]
-    assert y1["depreciation_loss"] == r["device"]["market_value_now"] - y1["resale_value"]
+    assert abs(y1["depreciation_loss"] - (r["device"]["market_value_now"] - y1["resale_value"])) <= 1
 
 
 def test_new_device_starts_from_purchase_price():

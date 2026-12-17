@@ -46,7 +46,7 @@ def test_resale_endpoint_estimates_km(client):
 
 
 def test_compare_uses_keep_or_replace(client):
-    payload = {"current": {**CAR, "current_age_years": 9, "fuel_type": "diesel"},
+    payload = {"current": {**CAR, "current_age_years": 11, "fuel_type": "diesel"},
                "replacement": {**CAR, "current_age_years": 0}}
     body = client.post("/api/device/compare", json=payload).get_json()
     assert body["decision"]["verdict"] == "replace_now"

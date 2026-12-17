@@ -1,0 +1,184 @@
+{
+ "as_of": "2026-12-17",
+ "fitted_on": "2026-12-17",
+ "basis": "dealer asking prices on Spinny and Cars24, today's rupees",
+ "n_listings": 1127,
+ "n_train": 649,
+ "n_test": 307,
+ "age_factors": [
+  [
+   1,
+   1.1265,
+   20
+  ],
+  [
+   2,
+   1.2093,
+   49
+  ],
+  [
+   3,
+   1.2768,
+   91
+  ],
+  [
+   4,
+   1.293,
+   110
+  ],
+  [
+   5,
+   1.2606,
+   57
+  ],
+  [
+   6,
+   1.202,
+   40
+  ],
+  [
+   7,
+   1.1614,
+   46
+  ],
+  [
+   8,
+   1.1342,
+   41
+  ],
+  [
+   9,
+   1.1015,
+   50
+  ],
+  [
+   10,
+   1.0657,
+   40
+  ],
+  [
+   12,
+   1.0829,
+   69
+  ],
+  [
+   14,
+   1.1205,
+   29
+  ]
+ ],
+ "tier_factors": {
+  "average": [
+   1.0793,
+   75
+  ],
+  "excellent": [
+   1.0048,
+   285
+  ],
+  "good": [
+   1.0934,
+   270
+  ],
+  "poor": [
+   1.0516,
+   19
+  ]
+ },
+ "model_factors": {
+  "honda city": [
+   0.8876,
+   22
+  ],
+  "hyundai creta": [
+   0.871,
+   52
+  ],
+  "hyundai i20": [
+   1.0977,
+   59
+  ],
+  "kia seltos": [
+   1.0151,
+   58
+  ],
+  "mahindra xuv700": [
+   1.085,
+   31
+  ],
+  "maruti baleno": [
+   1.0027,
+   63
+  ],
+  "maruti brezza": [
+   1.0084,
+   33
+  ],
+  "maruti dzire": [
+   0.9818,
+   55
+  ],
+  "maruti swift": [
+   0.9794,
+   51
+  ],
+  "maruti wagon r": [
+   1.0359,
+   41
+  ],
+  "tata nexon": [
+   1.0372,
+   61
+  ]
+ },
+ "resale_band": {
+  "low": 0.806,
+  "high": 1.275
+ },
+ "holdout_before": {
+  "n": 307,
+  "mape": 23.0,
+  "median_ape": 22.6,
+  "within_10": 21.2,
+  "within_20": 43.3,
+  "bias": -21.1,
+  "ratio_p10": 0.951,
+  "ratio_p50": 1.267,
+  "ratio_p90": 1.651
+ },
+ "holdout_after": {
+  "n": 307,
+  "mape": 14.5,
+  "median_ape": 11.7,
+  "within_10": 41.7,
+  "within_20": 75.6,
+  "bias": 0.8,
+  "ratio_p10": 0.806,
+  "ratio_p50": 0.992,
+  "ratio_p90": 1.275
+ },
+ "cross_source": {
+  "fit spinny, test cars24": {
+   "n": 607,
+   "mape": 20.5,
+   "median_ape": 15.8,
+   "within_10": 32.1,
+   "within_20": 62.4,
+   "bias": 9.7,
+   "ratio_p10": 0.694,
+   "ratio_p50": 0.911,
+   "ratio_p90": 1.198
+  },
+  "fit cars24, test spinny": {
+   "n": 520,
+   "mape": 15.1,
+   "median_ape": 13.7,
+   "within_10": 37.9,
+   "within_20": 67.3,
+   "bias": -11.8,
+   "ratio_p10": 0.942,
+   "ratio_p50": 1.134,
+   "ratio_p90": 1.409
+  }
+ }
+}
