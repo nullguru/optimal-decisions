@@ -329,7 +329,7 @@ def calculate_device_tco(
 
     # Sweet-spot range: the U-curve bottom is flat, so any year whose expected
     # cost per year is within 5% of the minimum is effectively as good.
-    tied = [y for y, e in enumerate(search, start=1) if e <= min_euac * (1 + SWEET_SPOT_TOLERANCE)]
+    tied = [y for y, e in enumerate(search, start=1) if e <= min_euac + abs(min_euac) * SWEET_SPOT_TOLERANCE]
     result["optimal_hold_year_band"] = {
         "low": min(tied),
         "expected": optimal_year,

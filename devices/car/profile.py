@@ -166,9 +166,13 @@ class CarDeviceProfile(DeviceProfile):
     def resale_value(self, year: int) -> float:
         self._ensure_projections(max(year, 1))
         # Year 0 = current market value (age=0 means brand new, or current age)
-        if year == 0:
-            return self._resale_cache[0]["resale_value"] * self._sale_factor()
-        return self._resale_cache[year]["resale_value"] * self._sale_factor()
+        value = self._resale_cache[year]["resale_value"] * self._sale_factor()
+        # An owner never gets more for it than the same car costs new today
+        # (ex-showroom): without this cap a strong-resale model in the "good"
+        # case could be worth more than it cost, i.e. a negative cost to own.
+        if self.original_ex_showroom:
+            value = min(value, self.original_ex_showroom)
+        return value
 
     def _sale_factor(self) -> float:
         """What the owner gets: model (dealer retail) x adjustment x (1 - dealer spread)."""

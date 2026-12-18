@@ -2,191 +2,195 @@
  "as_of": "2026-12-18",
  "fitted_on": "2026-12-18",
  "basis": "dealer asking prices on Spinny and Cars24, today's rupees",
- "n_listings": 1279,
- "n_train": 749,
- "n_test": 352,
+ "n_listings": 1390,
+ "n_train": 822,
+ "n_test": 385,
  "age_factors": [
   [
    1,
-   1.1293,
-   20
+   1.1384,
+   23
   ],
   [
    2,
-   1.2143,
-   51
+   1.2175,
+   60
   ],
   [
    3,
-   1.2794,
-   100
+   1.2814,
+   107
   ],
   [
    4,
-   1.2932,
-   122
+   1.2947,
+   126
   ],
   [
    5,
-   1.262,
-   70
+   1.2621,
+   74
   ],
   [
    6,
-   1.2209,
-   51
+   1.2199,
+   52
   ],
   [
    7,
-   1.2055,
-   58
+   1.1965,
+   59
   ],
   [
    8,
-   1.2009,
-   61
+   1.1818,
+   65
   ],
   [
    9,
-   1.1727,
-   69
+   1.1518,
+   76
   ],
   [
    10,
-   1.0945,
-   40
+   1.0792,
+   44
   ],
   [
    12,
-   1.0789,
-   70
+   1.0665,
+   84
   ],
   [
    14,
-   1.1168,
-   29
+   1.0954,
+   44
   ]
  ],
  "tier_factors": {
   "average": [
-   1.0496,
+   1.0516,
    110
   ],
   "excellent": [
-   0.9905,
-   290
+   0.9827,
+   350
   ],
   "good": [
-   1.0809,
-   272
+   1.0864,
+   285
   ],
   "poor": [
-   1.1533,
+   1.1605,
    77
   ]
  },
  "model_factors": {
   "honda city": [
-   0.8801,
+   0.8828,
    23
   ],
   "hyundai creta": [
-   0.8599,
+   0.8636,
    52
   ],
   "hyundai i20": [
-   1.0783,
+   1.0829,
    59
   ],
   "jeep compass": [
-   1.0806,
+   1.0856,
    58
   ],
   "kia seltos": [
-   1.0287,
+   1.0285,
    58
   ],
   "mahindra xuv700": [
-   1.089,
-   31
+   1.0876,
+   33
   ],
   "maruti baleno": [
-   0.9994,
+   1.0068,
    63
   ],
   "maruti brezza": [
-   1.0113,
+   1.0143,
    33
   ],
   "maruti dzire": [
-   0.9741,
+   0.9878,
    55
   ],
   "maruti swift": [
-   0.9643,
+   0.973,
    51
   ],
   "maruti wagon r": [
-   1.0396,
+   1.05,
    41
   ],
   "mg hector": [
-   0.9833,
+   0.9821,
    35
   ],
   "tata nexon": [
-   1.0437,
+   1.0396,
    61
+  ],
+  "toyota fortuner": [
+   0.9429,
+   57
   ]
  },
  "resale_band": {
-  "low": 0.814,
-  "high": 1.25
+  "low": 0.779,
+  "high": 1.249
  },
  "holdout_before": {
-  "n": 352,
-  "mape": 23.4,
-  "median_ape": 23.1,
-  "within_10": 20.2,
-  "within_20": 41.8,
-  "bias": -21.7,
-  "ratio_p10": 0.964,
-  "ratio_p50": 1.277,
-  "ratio_p90": 1.654
+  "n": 385,
+  "mape": 24.4,
+  "median_ape": 23.4,
+  "within_10": 20.5,
+  "within_20": 41.0,
+  "bias": -20.6,
+  "ratio_p10": 0.916,
+  "ratio_p50": 1.26,
+  "ratio_p90": 1.644
  },
  "holdout_after": {
-  "n": 352,
-  "mape": 13.9,
-  "median_ape": 11.4,
-  "within_10": 45.2,
-  "within_20": 77.6,
-  "bias": 0.7,
-  "ratio_p10": 0.814,
-  "ratio_p50": 0.993,
-  "ratio_p90": 1.25
+  "n": 385,
+  "mape": 15.6,
+  "median_ape": 11.9,
+  "within_10": 43.9,
+  "within_20": 74.0,
+  "bias": 1.4,
+  "ratio_p10": 0.779,
+  "ratio_p50": 0.987,
+  "ratio_p90": 1.249
  },
  "cross_source": {
   "fit spinny, test cars24": {
-   "n": 754,
-   "mape": 20.0,
-   "median_ape": 16.0,
-   "within_10": 32.2,
-   "within_20": 61.3,
-   "bias": 6.4,
-   "ratio_p10": 0.71,
-   "ratio_p50": 0.94,
-   "ratio_p90": 1.29
+   "n": 865,
+   "mape": 22.0,
+   "median_ape": 16.3,
+   "within_10": 32.1,
+   "within_20": 59.9,
+   "bias": 7.6,
+   "ratio_p10": 0.688,
+   "ratio_p50": 0.929,
+   "ratio_p90": 1.262
   },
   "fit cars24, test spinny": {
    "n": 525,
-   "mape": 14.4,
-   "median_ape": 12.6,
-   "within_10": 39.6,
-   "within_20": 72.4,
-   "bias": -11.8,
-   "ratio_p10": 0.941,
-   "ratio_p50": 1.134,
-   "ratio_p90": 1.383
+   "mape": 14.6,
+   "median_ape": 12.5,
+   "within_10": 40.0,
+   "within_20": 71.6,
+   "bias": -11.6,
+   "ratio_p10": 0.944,
+   "ratio_p50": 1.131,
+   "ratio_p90": 1.406
   }
  }
 }

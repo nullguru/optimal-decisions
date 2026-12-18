@@ -76,3 +76,16 @@ def test_4x4_listing_matches_awd_variant():
     ]
     price, matched, _ = match_variant("MODEL S (O) DIESEL 4X4 AT", "diesel", "automatic", versions)
     assert price == 3070000 and "AWD" in matched
+
+
+def test_new_strong_resale_car_range_does_not_crash():
+    """A new Fortuner's good case used to be worth more than it cost (negative cost -> crash)."""
+    from devices import assumptions
+    from devices.factory import build_profile
+    rep = dict(device_type="car", brand="Toyota", model="Fortuner", purchase_price=3799000,
+               original_ex_showroom=3799000, current_age_years=0, fuel_type="diesel",
+               transmission="automatic", city="Noida", monthly_km=800, compute_on_road=True)
+    r = assumptions.plan_range("car", rep, None, 5)
+    assert all(s["total_cost"] > 0 for s in r["scenarios"].values())
+    p = build_profile("car", rep)
+    assert all(p.resale_value(y) <= 3799000 for y in range(0, 11))

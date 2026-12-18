@@ -100,7 +100,7 @@ CARS24_CITIES = ["delhi-ncr", "bangalore", "mumbai"]
 CARS24_MODELS = ["hyundai-creta", "maruti-swift", "maruti-baleno", "tata-nexon",
                  "honda-city", "kia-seltos", "mahindra-xuv700", "toyota-innova-crysta",
                  "hyundai-venue", "maruti-brezza", "hyundai-i20", "maruti-dzire",
-                 "jeep-compass"]
+                 "jeep-compass", "toyota-fortuner"]
 
 NCR = {"delhi", "new delhi", "noida", "gurgaon", "gurugram", "faridabad",
        "ghaziabad", "greater noida", "delhi ncr", "delhi-ncr"}

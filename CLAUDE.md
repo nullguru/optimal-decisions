@@ -258,7 +258,7 @@ EUAC spreads the cost of owning for N years into an equal yearly amount in today
 - *Horizon-independent:* the best sell year is searched over the device's whole useful life (`life_years()`), not the user's plan, so changing the plan slider never moves the answer.
 - *Useful life:* cars end at the registration limit (NCR diesel 10, NCR petrol/CNG 15, else 20); phones end when software support ends.
 - *Fuel:* 7% inflation appears in cash figures only; costs per year and decisions use today's prices. EVs use electricity tariffs (80% home, 20% public charging).
-- *Resale:* calibrated to dealer asking prices; what the owner gets = that × (1 − `sell_discount`). A car's projected value never rises with age.
+- *Resale:* calibrated to dealer asking prices; what the owner gets = that × (1 − `sell_discount`). A car's projected value never rises with age, and what the owner gets is capped at today's ex-showroom price of the same car.
 - *Ranges:* good / likely / bad cases come from the adjustable assumptions in `devices/assumptions.py`; they are scenarios, not confidence intervals.
 - *Keep or replace* (`devices/decision.py`): keep while the cost of keeping from year s is below the replacement's best cost per year; replace now if past end of life.
 
