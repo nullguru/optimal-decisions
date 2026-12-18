@@ -576,6 +576,9 @@ async function setupLiveControls(device) {
   document.getElementById("device-controls").classList.toggle("collapsed", isMobile());
   document.getElementById("controls-toggle").setAttribute("aria-expanded", String(!isMobile()));
   document.getElementById("dep-section").open = !isMobile();
+  const working = document.getElementById("device-working");
+  working.open = false;
+  working.ontoggle = () => { if (working.open && _lastResult) switchChart(_activeChartTab); };
   updateControlsSummary();
 
   const onChange = () => { markDirty(true); updateControlsSummary(); scheduleLive(); };
@@ -594,7 +597,7 @@ const SHARE_KEYS = {
   brand: "b", model: "m", variant: "v", current_age_years: "a", purchase_price: "p",
   original_ex_showroom: "o", fuel_type: "f", transmission: "t", city: "c", current_km: "k",
   monthly_km: "mk", num_owners: "n", holding_years: "h", mileage_kmpl: "ml", state: "st",
-  monthly_plan: "mp", accessories_per_year: "ac", storage_gb: "gb",
+  compute_on_road: "cr", monthly_plan: "mp", accessories_per_year: "ac", storage_gb: "gb",
 };
 const SHARE_NUM = new Set(["current_age_years", "purchase_price", "original_ex_showroom", "current_km",
   "monthly_km", "num_owners", "holding_years", "mileage_kmpl", "monthly_plan", "accessories_per_year", "storage_gb"]);
@@ -899,64 +902,108 @@ const COST_LABELS = {
   screen_repair_expected: "Screen repairs", battery_replacement: "Battery", plan: "Mobile plan", accessories: "Accessories",
 };
 
-function headlineHTML(result) {
+// Low–high of a scenario figure. For a car you own, "good" resale also raises what it's worth today,
+// so the good case isn't always the cheaper one: sort instead of trusting the labels.
+function scenarioSpan(result, key) {
+  const sc = result.range && result.range.scenarios;
+  if (!sc) return null;
+  const vals = ["good", "likely", "bad"].map(k => sc[k] && sc[k][key]).filter(v => v != null);
+  if (vals.length < 2) return null;
+  return { low: Math.min(...vals), high: Math.max(...vals), likely: sc.likely[key] };
+}
+const spanText = (sp, f = fmtL) => sp && Math.round(sp.low) !== Math.round(sp.high) ? `${f(sp.low)} – ${f(sp.high)}` : "";
+const perMonth = (n) => `${fmtL(n / 12)}<small>/month</small>`;
+
+function verdictTiles(tiles) {
+  return `<div class="verdict-tiles">${tiles.map(t => `
+    <div class="vt${t.main ? " main" : ""}">
+      <div class="vt-label">${t.label}${t.tip ? ` <span class="info" tabindex="0" data-tip="${esc(t.tip)}">ⓘ</span>` : ""}</div>
+      <div class="vt-value">${t.value}</div>
+      ${t.note ? `<div class="vt-note">${t.note}</div>` : ""}
+    </div>`).join("")}</div>`;
+}
+
+// The one-screen answer: the verdict, what it's worth if you sell today, and what keeping it costs a month.
+function headlineHTML(result, opts = {}) {
   const d = result.decision;
   const dev = result.device;
   const name = deviceName(dev);
   const rule = dev.end_of_life_rule;
+  const isCar = dev.device_type === "car";
+  const plan = result.holding_years;
   const eolLine = rule && !dev.past_end_of_life
     ? `<div class="headline-eol">Useful life: about ${plural(dev.life_years, "more year")} (until ~${yearOf(dev.life_years)}) · ${esc(rule)}</div>` : "";
-  const range = (b) => b ? `<span class="range-chip" title="Likely range, given uncertainty in resale prices">${fmtL(b.low)}–${fmtL(b.high)}/yr</span>` : "";
 
   if (d) {
     const rep = esc(d.replacement.label);
-    const keep = fmtL(d.current_cost_per_year);
-    const repCost = fmtL(d.replacement_cost_per_year);
     const save = Math.abs(d.yearly_saving_by_keeping);
+    const sellNow = scenarioSpan(result, "upfront");
+    const keepMonth = scenarioSpan(result, "per_month");
+    const tiles = [
+      { label: "If you sell today", value: fmtL(dev.market_value_now), main: true,
+        note: sellNow ? `likely ${spanText(sellNow)}` : (dev.km_estimated ? `assumes ~${Math.round(dev.current_km / 1000)}K km` : "estimated"),
+        tip: `What a buyer or dealer would likely pay you: the dealer's asking price for a car like this, less ${Math.round((result.assumptions && result.assumptions.sell_discount != null ? result.assumptions.sell_discount : 0.12) * 100)}% (selling below their price).` +
+             (dev.km_estimated ? " The odometer is estimated; enter it under Adjust the details." : "") },
+      { label: d.verdict === "replace_now" ? "Keeping it would cost" : "Keeping it costs",
+        value: keepMonth ? `${fmtL(keepMonth.likely)}<small>/month</small>` : perMonth(d.current_cost_per_year),
+        note: keepMonth ? `${spanText(keepMonth)} · next ${plural(plan, "yr")}, all-in` : "all-in",
+        tip: "Value it loses + fuel + insurance + servicing, as a monthly average. Not counting what you already lost." },
+      { label: `${cap(rep)}`, value: perMonth(d.replacement_cost_per_year),
+        note: d.replacement.price ? `${fmtL(d.replacement.price)} to buy · best kept ~${plural(d.replacement_best_hold, "yr")}` : "all-in",
+        tip: "Average monthly cost of owning the replacement for its cheapest holding period, in today's rupees." },
+    ];
+    let badge = "OUR ADVICE", main, sub = "", note, cls = "keep";
     if (d.reason === "end_of_life") {
-      return `<div class="headline-card sell">
-        <div class="headline-badge">TIME TO REPLACE</div>
-        <div class="headline-main">Replace it now</div>
-        <div class="headline-note">It's past the end of its useful life (${esc(rule || "end of life")}). Selling soon gets you the most back: it's worth about ${fmtL(dev.market_value_now)} today.</div>
-      </div>`;
+      cls = "sell"; badge = "TIME TO REPLACE"; main = "Sell it now";
+      note = `It's past the end of its useful life (${esc(rule || "end of life")}). Every month you wait it's worth less.`;
+    } else if (d.verdict === "replace_now") {
+      cls = "sell"; main = "Sell it now";
+      sub = `and switch to ${rep}`;
+      note = `Keeping it costs more each year than ${rep} would: switching saves you about <b>${fmtL(save)} a year</b>.`;
+    } else if (d.sell_in_years != null) {
+      main = `Keep it ~${plural(d.sell_in_years, "more year")}`;
+      sub = `then sell, around ${yearOf(d.sell_in_years)}`;
+      note = `Right now it's cheaper to keep than ${rep}. After about ${yearOf(d.sell_in_years)} repairs and fading value tip the balance.`;
+    } else {
+      main = "Keep it";
+      sub = "for the rest of its useful life";
+      note = `It's cheaper to keep than ${rep} all the way to the end of its life: about <b>${fmtL(save)} a year</b> less.`;
     }
-    if (d.verdict === "replace_now") {
-      return `<div class="headline-card sell">
-        <div class="headline-badge">OUR ADVICE</div>
-        <div class="headline-main">Sell it and replace it now</div>
-        <div class="headline-note">Keeping it costs about <b>${keep}/yr</b>. ${cap(rep)} would cost about <b>${repCost}/yr</b>, saving you roughly <b>${fmtL(save)} a year</b>.</div>
-        ${eolLine}
-      </div>`;
-    }
-    if (d.sell_in_years != null) {
-      return `<div class="headline-card keep">
-        <div class="headline-badge">OUR ADVICE</div>
-        <div class="headline-main">Keep it ~${plural(d.sell_in_years, "more year")}
-          <span class="headline-sub">then replace it, around ${yearOf(d.sell_in_years)}</span></div>
-        <div class="headline-note">For now, keeping it costs about <b>${keep}/yr</b>, less than ${rep} at <b>${repCost}/yr</b>. After about ${yearOf(d.sell_in_years)}, ageing costs tip the balance.</div>
-        ${eolLine}
-      </div>`;
-    }
-    return `<div class="headline-card keep">
-      <div class="headline-badge">OUR ADVICE</div>
-      <div class="headline-main">Keep it <span class="headline-sub">for the rest of its useful life</span></div>
-      <div class="headline-note">Keeping it costs about <b>${keep}/yr</b>. ${cap(rep)} would cost <b>${repCost}/yr</b>, so keeping it saves you about <b>${fmtL(save)} a year</b>.</div>
+    return `<div class="headline-card verdict ${cls}">
+      <div class="headline-badge">${badge}</div>
+      <div class="headline-main">${main}${sub ? ` <span class="headline-sub">${sub}</span>` : ""}</div>
+      <div class="headline-note">${note}</div>
+      ${verdictTiles(tiles)}
       ${eolLine}
     </div>`;
   }
 
-  // Brand-new device: the ideal lifespan.
-  const band = result.optimal_hold_year_band || {};
+  // Buying new: what it costs a month, all-in (the buyer view).
+  const sc = result.range && result.range.scenarios;
+  const s = result.summary || {};
+  const months = plan * 12;
+  const monthly = sc ? sc.likely.per_month : (s.plan_cost_per_year || result.optimal_euac) / 12;
+  const span = scenarioSpan(result, "per_month");
+  const lost = sc ? sc.likely.value_lost : s.total_depreciation;
+  const running = sc ? sc.likely.running_costs : s.total_operating;
   const opt = result.optimal_hold_year;
-  let note;
-  if (result.optimal_at_limit) note = "Costs per year keep falling right up to the end of its life, so keep it as long as you can.";
-  else if (band.low !== band.high) note = `Selling anywhere from ${band.low} to ${band.high} years costs within 5% of that, so you have flexibility.`;
-  else note = `Year ${opt} is clearly the cheapest point to sell.`;
-  return `<div class="headline-card">
-    <div class="headline-badge">CHEAPEST WAY TO OWN ${esc(name.toUpperCase())}</div>
-    <div class="headline-main">Keep it about ${plural(opt, "year")}
-      <span class="headline-sub">then sell (around ${yearOf(opt)}) · ≈ ${fmtL(result.optimal_euac)}/yr ${range(result.optimal_euac_band)}</span></div>
-    <div class="headline-note">${note}</div>
+  const tiles = [
+    { label: "All-in, per month", value: `${fmtL(monthly)}<small>/month</small>`, main: true,
+      note: span ? `likely ${spanText(span)}` : `over ${plural(plan, "year")}`,
+      tip: "Value the car loses + fuel + insurance + servicing, spread over the years you keep it. Not an EMI: loan interest, parking and tolls are extra." },
+    { label: dev.on_road_breakdown ? "On-road price" : "Price", value: fmtL(dev.purchase_price),
+      note: dev.on_road_breakdown ? "ex-showroom + tax + registration + insurance" : "what you pay" },
+    { label: `Worth after ${plural(plan, "year")}`, value: fmtL(s.final_resale_value),
+      note: s.final_resale_value_band ? `likely ${fmtL(s.final_resale_value_band.low)} – ${fmtL(s.final_resale_value_band.high)}` : "" },
+  ];
+  let when;
+  if (result.optimal_at_limit) when = `The longer you keep it, the cheaper each year gets: keeping it to the end of its life (~${plural(opt, "year")}) is cheapest.`;
+  else when = `Cheapest if you keep it about ${plural(opt, "year")} (≈ ${fmtL(result.optimal_euac / 12)}/month).`;
+  return `<div class="headline-card verdict buy">
+    <div class="headline-badge">${isCar ? "BUYING" : "OWNING"} ${esc(name.toUpperCase())}${dev.current_age_years > 0 ? "" : " NEW"}</div>
+    <div class="headline-main">${fmtL(monthly)} a month <span class="headline-sub">all-in, kept ${plural(plan, "year")}${isCar ? ` and driven ${Number(opts.km || 1000).toLocaleString("en-IN")} km a month` : ""}</span></div>
+    <div class="headline-note">That's <b>${fmtL(lost / months)}</b> a month in value it loses and <b>${fmtL(running / months)}</b> in running costs. ${when}</div>
+    ${verdictTiles(tiles)}
     ${eolLine}
   </div>`;
 }
@@ -967,7 +1014,7 @@ function renderAnalysisResults(result) {
   const dev = result.device;
   const s = result.summary || {};
 
-  document.getElementById("headline-card").innerHTML = headlineHTML(result);
+  document.getElementById("headline-card").innerHTML = headlineHTML(result, { km: document.getElementById("km-slider").value });
 
   // Holding slider can't go past the device's life.
   const slider = document.getElementById("holding-slider");
@@ -1019,7 +1066,7 @@ function renderAnalysisResults(result) {
   }
   const rg = result.range && result.range.scenarios;
   cards.push({ label: `Keeping it ${plural(plan, "more year")}`, value: fmtL(s.plan_cost), accent: true,
-    note: rg ? `range ${fmtL(rg.good.total_cost)} – ${fmtL(rg.bad.total_cost)} · then sell for ~${fmtL(s.final_resale_value)}`
+    note: rg ? `range ${spanText(scenarioSpan(result, "total_cost")) || fmtL(s.plan_cost)} · then sell for ~${fmtL(s.final_resale_value)}`
              : `≈ ${fmtL(s.plan_cost_per_year)}/yr · then sell for ~${fmtL(s.final_resale_value)}`,
     tip: "Value lost plus running costs (fuel, insurance, maintenance) over your plan, as cash." });
   document.getElementById("summary-cards").innerHTML = cards.map(c => `
@@ -1058,6 +1105,8 @@ function switchChart(which) {
   if (tog) tog.style.display = which === "cost" ? "inline-flex" : "none";
   document.getElementById("chart-caption").textContent = CHART_CAPTIONS[which] || "";
   if (!_lastResult) return;
+  const w = document.getElementById("device-working");
+  if (w && !w.open && document.getElementById("device-panel").style.display !== "none") return;  // drawn when opened
   const yby = _lastResult.year_by_year;
   if (which === "resale") renderResaleChart(yby);
   else if (which === "cost") renderCostChart(yby, _costMode);
@@ -1476,6 +1525,8 @@ async function renderCarPicker(pre) {
     set("brand", b ? b.name : "");
     set("model", m ? m.name : "");
     set("current_age_years", ageFromYear(yearSel.value));
+    const onroad = document.querySelector('#modal-fields [name="compute_on_road"]');
+    if (onroad) onroad.checked = yearSel.value === "new";
     const note = document.getElementById("picker-note");
     if (v) {
       set("variant", v.name);
@@ -2079,6 +2130,7 @@ async function openPlan() {
     document.getElementById("pl-price").oninput = (e) => { _planPick = parseInt(e.target.value, 10); _planPickManual = true; renderPlanPick(); renderPlanChart(); };
     document.getElementById("plan-assumptions").open = !isMobile();
     await renderAssumptions_(() => { schedulePlan(); if (_activeDevice) scheduleLive(); });
+    await setupPlanCar();
     await runPlan();
   } catch (e) {
     showPlanError(e.message);
@@ -2127,8 +2179,103 @@ async function runPlan() {
     renderPlanAnswer();
     renderPlanChart();
     renderPlanPick();
+    runPlanCar();
   } catch (e) {
     if (seq === _planSeq) showPlanError(e.message);
+  }
+}
+
+// ── Buyer view: one specific car, all-in per month, against the budget ──
+let _pcSeq = 0;
+async function setupPlanCar() {
+  const box = document.getElementById("plan-car");
+  let cat;
+  try { cat = await carCatalog(); } catch (e) { cat = { brands: [] }; }
+  if (!cat.brands.length) { box.style.display = "none"; return; }
+  const bSel = document.getElementById("pc-brand"), mSel = document.getElementById("pc-model"), vSel = document.getElementById("pc-variant");
+  if (bSel.options.length) return;   // already set up
+  bSel.innerHTML = `<option value="">Choose…</option>` + cat.brands.map((b, i) => `<option value="${i}">${esc(b.name)}</option>`).join("");
+  const fillModels = () => {
+    const b = cat.brands[bSel.value];
+    mSel.innerHTML = `<option value="">Choose…</option>` + (b ? b.models.map((m, i) => `<option value="${i}">${esc(m.name)}</option>`).join("") : "");
+    mSel.disabled = !b;
+    vSel.innerHTML = `<option value="">—</option>`; vSel.disabled = true;
+  };
+  const fillVariants = () => {
+    const b = cat.brands[bSel.value], m = b && b.models[mSel.value];
+    if (!m) { vSel.innerHTML = `<option value="">—</option>`; vSel.disabled = true; return; }
+    const groups = {};
+    m.variants.forEach((v, i) => { (groups[`${fuelLabel(v.fuel)} · ${cap(v.trans)}`] ||= []).push([v, i]); });
+    vSel.innerHTML = Object.entries(groups).map(([g, vs]) => `<optgroup label="${esc(g)}">${vs.map(([v, i]) =>
+      `<option value="${i}">${esc(v.name)} · ${fmtL(v.price)}</option>`).join("")}</optgroup>`).join("");
+    vSel.disabled = false;
+  };
+  const save = () => { try { localStorage.setItem("planCar", JSON.stringify([bSel.value, mSel.value, vSel.value])); } catch (e) {} };
+  bSel.onchange = () => { fillModels(); save(); runPlanCar(); };
+  mSel.onchange = () => { fillVariants(); save(); runPlanCar(); };
+  vSel.onchange = () => { save(); runPlanCar(); };
+  try {
+    const [b, m, v] = JSON.parse(localStorage.getItem("planCar") || "[]");
+    if (b !== undefined && b !== "") { bSel.value = b; fillModels(); }
+    if (m !== undefined && m !== "") { mSel.value = m; fillVariants(); }
+    if (v !== undefined && v !== "") vSel.value = v;
+  } catch (e) {}
+}
+
+function planCarPick() {
+  const cat = _catalog; if (!cat) return null;
+  const b = cat.brands[document.getElementById("pc-brand").value];
+  const m = b && b.models[document.getElementById("pc-model").value];
+  const v = m && m.variants[document.getElementById("pc-variant").value];
+  return v ? { brand: b.name, model: m.name, variant: v } : null;
+}
+
+async function runPlanCar() {
+  const out = document.getElementById("plan-car-result");
+  const pick = planCarPick();
+  if (!pick) {
+    out.innerHTML = `<p class="muted small-note">Pick a car to see what it costs you a month, all-in, and whether it fits your budget.</p>`;
+    return;
+  }
+  const seq = ++_pcSeq;
+  const years = parseInt(document.getElementById("pl-years").value, 10);
+  const km = parseInt(document.getElementById("pl-km").value, 10);
+  const budget = parseFloat(document.getElementById("pl-budget").value);
+  const v = pick.variant;
+  const payload = {
+    device_type: "car", brand: pick.brand, model: pick.model, variant: v.name,
+    purchase_price: v.price, original_ex_showroom: v.price, compute_on_road: true, current_age_years: 0,
+    fuel_type: v.fuel, transmission: v.trans, city: document.getElementById("pl-city").value,
+    monthly_km: km, holding_years: years,
+  };
+  try {
+    const result = await api("/api/device/tco", Object.assign({}, payload, { with_range: true, assumptions: _assume }));
+    if (seq !== _pcSeq) return;
+    const sc = result.range.scenarios;
+    const span = scenarioSpan(result, "per_month");
+    const monthly = sc.likely.per_month;
+    const gap = monthly - budget;
+    const fit = span.high <= budget ? ["fits", "Fits your budget", `${fmt(budget - monthly)} a month to spare, even if costs run high`]
+      : monthly <= budget ? ["close", "Just fits", `fits in the likely case, but could run ${fmt(span.high - budget)} a month over`]
+      : ["over", "Over your budget", `about ${fmt(gap)} a month more than ${fmt(budget)}`];
+    const s = result.summary, months = years * 12;
+    const share = `#car?${shareQuery(Object.assign({}, payload, Object.keys(_assume || {}).length ? { assumptions: _assume } : {}))}`;
+    out.innerHTML = `
+      <div class="pc-head">
+        <div><div class="pc-name">${esc(pick.brand)} ${esc(pick.model)} <span class="muted">${esc(v.name)}</span></div>
+          <div class="pc-main">${fmtL(monthly)}<small>/month all-in</small> <span class="pc-range">likely ${spanText(span)}</span></div></div>
+        <div class="pc-fit ${fit[0]}"><b>${fit[1]}</b><span>${fit[2]}</span></div>
+      </div>
+      ${verdictTiles([
+        { label: "On-road price", value: fmtL(result.device.purchase_price), note: `${fmtL(v.price)} ex-showroom + tax, registration, insurance` },
+        { label: "Value it loses", value: `${fmtL(sc.likely.value_lost / months)}<small>/month</small>`, note: `worth ~${fmtL(s.final_resale_value)} after ${plural(years, "year")}` },
+        { label: "Fuel, insurance, servicing", value: `${fmtL(sc.likely.running_costs / months)}<small>/month</small>`, note: `${Number(km).toLocaleString("en-IN")} km a month, ${fuelLabel(v.fuel).toLowerCase()}` },
+      ])}
+      <div class="pc-foot"><span class="muted">Not an EMI: loan interest, parking and tolls are extra.</span>
+        <a class="link-btn" href="${share}">See the full breakdown →</a></div>`;
+    attachTooltips();
+  } catch (e) {
+    if (seq === _pcSeq) out.innerHTML = `<div class="error-banner">Couldn't work it out: ${esc(e.message)}</div>`;
   }
 }
 

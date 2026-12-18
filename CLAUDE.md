@@ -117,6 +117,13 @@ It then opens full-screen with its own icon. Offline caching (the service worker
 - Phone layout = everything inside `@media (max-width: 760px)` in `style.css`. Above that width (iPad, desktop) the sidebar layout is used.
 - On phones the page scrolls as a whole; the title bar (back arrow + screen title) and the bottom tab bar are sticky/fixed and respect safe areas (notches).
 - Screens push browser history (`#device/<id>`, `#compare`, `#ban-check`, `#plan`, shared `#car?…`), so the phone's back gesture works and links open the right screen.
+- Device page = answer first: the verdict card (`headlineHTML`) holds the advice plus three tiles (owned: sell today /
+  keeping it per month / a new one per month; new: all-in per month / on-road price / worth at the end). Ranges come
+  from the scenarios, sorted low–high (`scenarioSpan`): for an owned car the "good" resale case also raises today's
+  value, so it isn't always the cheaper one. Everything else sits in the folded "Show the working" (`#device-working`);
+  charts draw when it opens.
+- Plan a car → "Price a specific car": catalogue picker → all-in per month vs. the budget, with a link to the full
+  breakdown (a `#car?…` link with `cr=true` for on-road costs).
 - Device page on phones: controls fold into one summary line, the value explainer is folded, the sell-in table becomes a tappable list, and unsaved changes show a save bar above the tab bar.
 - When you change `app.js`, `style.css` or `sw.js`, restart the server: file URLs carry a hash of their contents (`ASSET_VERSION` in `app.py`) so phones pick up the new version.
 

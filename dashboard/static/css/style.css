@@ -333,6 +333,43 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .headline-main { font-size: 29px; font-weight: 800; line-height: 1.1; color: var(--text); letter-spacing: -0.02em; }
 .headline-sub { font-size: 15px; font-weight: 500; color: var(--text-muted); }
 .headline-note { font-size: 13px; color: var(--text-muted); margin-top: 10px; line-height: 1.5; }
+.headline-card.buy { border-left-color: var(--accent); }
+/* One-screen verdict: three numbers under the answer */
+.verdict-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+.vt { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.vt.main { border-color: var(--accent); }
+.vt-label { font-size: 11px; font-weight: 600; letter-spacing: 0.03em; color: var(--text-muted); text-transform: uppercase; }
+.vt-value { font-size: 22px; font-weight: 800; color: var(--text); margin-top: 4px; letter-spacing: -0.01em; white-space: nowrap; }
+.vt-value small { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-left: 1px; }
+.vt-note { font-size: 12px; color: var(--text-muted); margin-top: 3px; line-height: 1.35; }
+/* Plan: price a specific car */
+.plan-car { margin: 18px 0 8px; padding: 16px 18px; }
+.plan-car-pick { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 10px; margin-top: 12px; }
+.small-note { font-size: 13px; margin: 2px 0 4px; }
+.pc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+.pc-name { font-weight: 700; font-size: 14px; }
+.pc-name .muted { font-weight: 500; font-size: 12px; }
+.pc-main { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; margin-top: 2px; }
+.pc-main small { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.pc-range { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); letter-spacing: 0; }
+.pc-fit { border-radius: 10px; padding: 8px 12px; font-size: 12px; max-width: 280px; display: flex; flex-direction: column; gap: 2px; }
+.pc-fit b { font-size: 14px; }
+.pc-fit.fits { background: color-mix(in srgb, var(--sage) 18%, transparent); }
+.pc-fit.close { background: color-mix(in srgb, var(--amber) 20%, transparent); }
+.pc-fit.over { background: color-mix(in srgb, var(--danger) 15%, transparent); }
+.pc-foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; }
+.pc-foot .link-btn { font-size: 13px; }
+@media (max-width: 760px) { .plan-car-pick { grid-template-columns: 1fr 1fr; } .plan-car-pick .pc-variant { grid-column: 1 / -1; } .pc-main { font-size: 24px; } }
+/* The working: everything after the answer, folded */
+.working { margin-top: 20px; }
+.working > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  padding: 14px 18px; border: 1px dashed var(--border); border-radius: 12px; background: var(--surface); }
+.working > summary::-webkit-details-marker { display: none; }
+.working > summary::before { content: "+"; font-weight: 700; color: var(--accent); width: 14px; }
+.working[open] > summary::before { content: "−"; }
+.working[open] > summary { margin-bottom: 18px; }
+.working-title { font-weight: 700; font-size: 14px; color: var(--text); }
+.working-sub { font-size: 12px; color: var(--text-muted); }
 .range-chip {
   display: inline-block; background: var(--surface); border: 1px solid var(--border);
   border-radius: 12px; padding: 1px 10px; font-size: 12px; margin-left: 4px; color: var(--text);
@@ -718,6 +755,10 @@ button, a, summary, .home-card, .data-row { -webkit-tap-highlight-color: transpa
   .headline-card { padding: 18px; }
   .headline-main { font-size: 26px; }
   .headline-sub { display: block; margin-top: 4px; font-size: 14px; }
+  .verdict-tiles { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .vt.main { grid-column: 1 / -1; }
+  .vt { padding: 10px 12px; }
+  .vt-value { font-size: 19px; }
   .icon-btn { width: 40px; height: 40px; }
 
   /* Device: controls fold into one tappable line */

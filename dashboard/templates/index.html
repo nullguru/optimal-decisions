@@ -125,8 +125,6 @@
         <!-- 1. The answer -->
         <div id="headline-card" aria-live="polite"></div>
 
-        <!-- 2. Key numbers -->
-        <div id="summary-cards" class="stat-row"></div>
 
         <!-- 3. What-if controls -->
         <div class="controls-card" id="device-controls">
@@ -180,7 +178,14 @@
           </div>
         </div>
 
-        <!-- 4. On-road price build-up (new cars only) -->
+        <!-- 4. The working, folded away: the answer above is the whole story for most people -->
+        <details id="device-working" class="working">
+          <summary><span class="working-title">Show the working</span>
+            <span class="working-sub">value, costs year by year, assumptions</span></summary>
+
+        <div id="summary-cards" class="stat-row"></div>
+
+        <!-- On-road price build-up (new cars only) -->
         <div id="onroad-section" style="display:none">
           <h2 class="section-heading">What you actually pay <span class="info" tabindex="0" data-tip="On-road price = ex-showroom + state road tax + registration + FASTag + first-year insurance + dealer handling (+1% TCS above ₹10L). Road tax is state-specific.">ⓘ</span></h2>
           <div class="card" id="onroad-waterfall"></div>
@@ -236,6 +241,7 @@
           <summary>How this is calculated</summary>
           <div id="assumptions-body"></div>
         </details>
+        </details>
       </div>
     </section>
 
@@ -282,6 +288,16 @@
 
       <div id="plan-error" class="error-banner" style="display:none"></div>
       <div id="plan-answer" aria-live="polite"></div>
+
+      <div class="card plan-car" id="plan-car">
+        <h2 class="section-heading flush">Price a specific car <span class="hint-inline">all-in per month, with your settings above</span></h2>
+        <div class="plan-car-pick">
+          <div class="form-group"><label for="pc-brand">Brand</label><select id="pc-brand"></select></div>
+          <div class="form-group"><label for="pc-model">Model</label><select id="pc-model" disabled><option value="">—</option></select></div>
+          <div class="form-group pc-variant"><label for="pc-variant">Variant</label><select id="pc-variant" disabled><option value="">—</option></select></div>
+        </div>
+        <div id="plan-car-result" aria-live="polite"></div>
+      </div>
 
       <h2 class="section-heading">Monthly cost by car price <span class="info" tabindex="0" data-tip="All-in cost per month of owning a new car for the years you chose: value lost + fuel + insurance + servicing. The band runs from the good case to the bad case.">ⓘ</span></h2>
       <div class="chart-container tall"><canvas id="plan-chart"></canvas></div>
