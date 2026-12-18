@@ -92,7 +92,7 @@ Without it (local use), the UI imports the server's devices into the browser onc
 ### Car picker and shareable links
 
 - **Car picker** (Add a car): brand → model → variant → year, from `devices/car/catalog.json` (served at
-  `/api/catalog`): 40 models, ~900 variants with today's ex-showroom price, fuel and gearbox from CarWale. It fills
+  `/api/catalog`): 41 models (incl. Jeep Compass), ~930 variants with today's ex-showroom price, fuel and gearbox from CarWale. It fills
   price paid, original new price, fuel, gearbox and age; "Not listed? Type it in" goes back to free text.
   Rebuild with `python -m validation.market catalog <raw_dir>` after a `fetch`.
 - **Share**: the device page's Share button makes a link like `/#car?b=Hyundai&m=Creta&v=…&a=5.5&p=…&c=Delhi&h=5`

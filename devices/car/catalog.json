@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-17",
+ "as_of": "2026-12-18",
  "description": "Cars on sale in India today with every variant's ex-showroom price (Delhi), from CarWale. Used by the car picker to fill in the new price, fuel and gearbox.",
  "brands": [
   {
@@ -1011,6 +1011,120 @@
        "fuel": "petrol",
        "trans": "automatic",
        "price": 1847579
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Jeep",
+   "models": [
+    {
+     "name": "Compass",
+     "key": "compass",
+     "source": "https://www.carwale.com/jeep-cars/compass/",
+     "variants": [
+      {
+       "name": "Sport 2WD Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1829000
+      },
+      {
+       "name": "Longitude 2WD Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2130000
+      },
+      {
+       "name": "Sport 2WD Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2199000
+      },
+      {
+       "name": "Longitude 2WD Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2336000
+      },
+      {
+       "name": "Longitude (O) 2WD Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2363000
+      },
+      {
+       "name": "Trail Edition 2WD Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2366000
+      },
+      {
+       "name": "Limited (O) 2WD Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2483000
+      },
+      {
+       "name": "Trail Edition 2WD Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2552000
+      },
+      {
+       "name": "Longitude (O) 2WD Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2570000
+      },
+      {
+       "name": "Model S (O) 2WD Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2645000
+      },
+      {
+       "name": "85th Anniversary Edition 2WD Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2670000
+      },
+      {
+       "name": "Limited (O) 2WD Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2690000
+      },
+      {
+       "name": "Track Edition 2WD Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2695000
+      },
+      {
+       "name": "Model S (O) 2WD Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2876000
+      },
+      {
+       "name": "Track Edition 2WD Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2901000
+      },
+      {
+       "name": "Model S (O) AWD Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 3070000
+      },
+      {
+       "name": "Track Edition AWD Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 3095000
       }
      ]
     }

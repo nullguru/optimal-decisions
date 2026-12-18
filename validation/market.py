@@ -77,6 +77,7 @@ CARWALE = {
     ("volkswagen", "virtus"): "volkswagen/virtus",
     ("renault", "kwid"): "renault/kwid",
     ("renault", "kiger"): "renault/kiger",
+    ("jeep", "compass"): "jeep/compass",
 }
 
 # Listing model names that mean the same car as a CARWALE key.
@@ -98,7 +99,8 @@ SPINNY_CITIES = ["delhi-ncr", "bangalore", "mumbai", "pune", "hyderabad"]
 CARS24_CITIES = ["delhi-ncr", "bangalore", "mumbai"]
 CARS24_MODELS = ["hyundai-creta", "maruti-swift", "maruti-baleno", "tata-nexon",
                  "honda-city", "kia-seltos", "mahindra-xuv700", "toyota-innova-crysta",
-                 "hyundai-venue", "maruti-brezza", "hyundai-i20", "maruti-dzire"]
+                 "hyundai-venue", "maruti-brezza", "hyundai-i20", "maruti-dzire",
+                 "jeep-compass"]
 
 NCR = {"delhi", "new delhi", "noida", "gurgaon", "gurugram", "faridabad",
        "ghaziabad", "greater noida", "delhi ncr", "delhi-ncr"}
@@ -165,6 +167,7 @@ _NOISE = {"petrol", "diesel", "cng", "electric", "ev", "hybrid", "manual", "auto
 
 def trim_tokens(name: str) -> set:
     s = name.lower().replace("(", " ").replace(")", " ").replace("+", " plus ")
+    s = re.sub(r"\b(4x4|4wd)\b", " awd ", s)  # listings say 4x4, CarWale says AWD
     toks = set(re.findall(r"[a-z][a-z0-9\-]*", s))
     return {t for t in toks if t not in _NOISE}
 

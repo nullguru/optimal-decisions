@@ -66,3 +66,13 @@ def test_variant_fuel_reads_hybrids_correctly():
     assert variant_fuel("4x4 4WD Mild Hybrid (Electric + Diesel) 2.8L Turbo Automatic") == "diesel"
     assert variant_fuel("Long Range 45 kWh") == "ev"
     assert variant_fuel("VXi CNG Manual") == "cng"
+
+
+def test_4x4_listing_matches_awd_variant():
+    from validation.market import match_variant
+    versions = [
+        {"name": "Model S (O) 2WD Diesel 2.0L Turbo Automatic (TC)", "fuel": "diesel", "trans": "automatic", "price": 2876000},
+        {"name": "Model S (O) AWD Diesel 2.0L Turbo Automatic (TC)", "fuel": "diesel", "trans": "automatic", "price": 3070000},
+    ]
+    price, matched, _ = match_variant("MODEL S (O) DIESEL 4X4 AT", "diesel", "automatic", versions)
+    assert price == 3070000 and "AWD" in matched
