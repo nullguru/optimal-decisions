@@ -44,6 +44,7 @@ decisions/
 │   ├── factory.py             # build_profile(): stored fields → profile (used by CLI + API)
 │   ├── registry.py            # DEVICE_REGISTRY dict mapping type → class + form schema
 │   ├── car/
+│   │   ├── catalog.json       # car picker: brands, models, variants with today's new price (CarWale)
 │   │   ├── profile.py         # CarDeviceProfile — wires car sub-modules together
 │   │   ├── depreciation.py    # Resale value curves by brand/segment/city (+ market calibration layer)
 │   │   ├── fuel.py            # City fuel prices + inflation projection
@@ -77,7 +78,27 @@ decisions/
 # Server starts on http://localhost:5050
 ```
 
-Environment variables: `PORT` (default 5050), `HOST` (default 127.0.0.1; use 0.0.0.0 to reach it from another device), `FLASK_DEBUG=1` for debug mode (off by default).
+Environment variables: `PORT` (default 5050), `HOST` (default 127.0.0.1; use 0.0.0.0 to reach it from another device), `FLASK_DEBUG=1` for debug mode (off by default), `PUBLIC_MODE=1` for a public website (see below).
+
+### Public website: each visitor's devices stay in their browser
+
+The browser UI keeps devices in `localStorage` (`Devices` in `app.js`, key `od.devices.v1`, same record shape as
+`data/devices.json`) and only sends inputs to the stateless calculators (`/api/device/tco` etc.). A saved
+replacement goes inline as `replacement: {...}`, never as an id. With `PUBLIC_MODE=1` the shared store endpoints
+(`/api/devices*`) return 404 and `replacement_id` is refused, so visitors can't see or change each other's data.
+Without it (local use), the UI imports the server's devices into the browser once, and the CLI keeps using
+`data/devices.json`.
+
+### Car picker and shareable links
+
+- **Car picker** (Add a car): brand → model → variant → year, from `devices/car/catalog.json` (served at
+  `/api/catalog`): 40 models, ~900 variants with today's ex-showroom price, fuel and gearbox from CarWale. It fills
+  price paid, original new price, fuel, gearbox and age; "Not listed? Type it in" goes back to free text.
+  Rebuild with `python -m validation.market catalog <raw_dir>` after a `fetch`.
+- **Share**: the device page's Share button makes a link like `/#car?b=Hyundai&m=Creta&v=…&a=5.5&p=…&c=Delhi&h=5`
+  (keys in `SHARE_KEYS`; `x` = changed assumptions as JSON). Everything is after the `#`, so it never reaches the
+  server. Opening it recalculates the same answer for anyone, with no login; "Save to my list" keeps it. Phones use
+  the system share sheet; desktop gets copy link + WhatsApp.
 
 The Flask server serves the browser UI and REST API. It does NOT need to be running for CLI commands.
 
@@ -95,7 +116,7 @@ It then opens full-screen with its own icon. Offline caching (the service worker
 
 - Phone layout = everything inside `@media (max-width: 760px)` in `style.css`. Above that width (iPad, desktop) the sidebar layout is used.
 - On phones the page scrolls as a whole; the title bar (back arrow + screen title) and the bottom tab bar are sticky/fixed and respect safe areas (notches).
-- Screens push browser history (`#device/<id>`, `#compare`, `#ban-check`, `#plan`), so the phone's back gesture works and links open the right screen.
+- Screens push browser history (`#device/<id>`, `#compare`, `#ban-check`, `#plan`, shared `#car?…`), so the phone's back gesture works and links open the right screen.
 - Device page on phones: controls fold into one summary line, the value explainer is folded, the sell-in table becomes a tappable list, and unsaved changes show a save bar above the tab bar.
 - When you change `app.js`, `style.css` or `sw.js`, restart the server: file URLs carry a hash of their contents (`ASSET_VERSION` in `app.py`) so phones pick up the new version.
 

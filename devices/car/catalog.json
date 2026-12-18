@@ -1,0 +1,5855 @@
+{
+ "as_of": "2026-12-17",
+ "description": "Cars on sale in India today with every variant's ex-showroom price (Delhi), from CarWale. Used by the car picker to fill in the new price, fuel and gearbox.",
+ "brands": [
+  {
+   "name": "Honda",
+   "models": [
+    {
+     "name": "Amaze",
+     "key": "amaze",
+     "source": "https://www.carwale.com/honda-cars/amaze/",
+     "variants": [
+      {
+       "name": "V Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 769077
+      },
+      {
+       "name": "VX Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 869078
+      },
+      {
+       "name": "V Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 874083
+      },
+      {
+       "name": "ZX Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 943077
+      },
+      {
+       "name": "VX Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 944076
+      },
+      {
+       "name": "ZX Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1006097
+      }
+     ]
+    },
+    {
+     "name": "City",
+     "key": "city",
+     "source": "https://www.carwale.com/honda-cars/city/",
+     "variants": [
+      {
+       "name": "SV Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1203952
+      },
+      {
+       "name": "V Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1354751
+      },
+      {
+       "name": "V Petrol Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1454700
+      },
+      {
+       "name": "ZX Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1550751
+      },
+      {
+       "name": "ZX Plus Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1639754
+      },
+      {
+       "name": "ZX Petrol Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1650700
+      },
+      {
+       "name": "ZX Plus Petrol Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1739751
+      },
+      {
+       "name": "ZX Plus Hybrid (Electric + Petrol) Automatic (e-CVT) e:HEV",
+       "fuel": "hybrid",
+       "trans": "automatic",
+       "price": 2139800
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Hyundai",
+   "models": [
+    {
+     "name": "Aura",
+     "key": "aura",
+     "source": "https://www.carwale.com/hyundai-cars/aura/",
+     "variants": [
+      {
+       "name": "E Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 599977
+      },
+      {
+       "name": "S Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 699316
+      },
+      {
+       "name": "SX Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 778509
+      },
+      {
+       "name": "S CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 790510
+      },
+      {
+       "name": "Corporate CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 799511
+      },
+      {
+       "name": "SX (O) Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 824511
+      },
+      {
+       "name": "SX Plus Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 843509
+      },
+      {
+       "name": "SX CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 868495
+      }
+     ]
+    },
+    {
+     "name": "Creta",
+     "key": "creta",
+     "source": "https://www.carwale.com/hyundai-cars/creta/",
+     "variants": [
+      {
+       "name": "E Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1095700
+      },
+      {
+       "name": "EX Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1211700
+      },
+      {
+       "name": "E Diesel 1.5L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1269000
+      },
+      {
+       "name": "EX (O) Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1319200
+      },
+      {
+       "name": "EX Diesel 1.5L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1381000
+      },
+      {
+       "name": "S (O) Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1425700
+      },
+      {
+       "name": "S (O) Knight Petrol 1.5L Manual Knight Edition",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1444200
+      },
+      {
+       "name": "EX (O) Petrol 1.5L CVT Speed Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1454700
+      },
+      {
+       "name": "EX (O) Diesel 1.5L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1488200
+      },
+      {
+       "name": "SX Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1509400
+      },
+      {
+       "name": "SX Petrol 1.5L Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1524400
+      },
+      {
+       "name": "S (O) Petrol 1.5L CVT Speed Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1570700
+      },
+      {
+       "name": "S (O) Diesel 1.5L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1599700
+      },
+      {
+       "name": "S (O) Knight Diesel 1.5L Turbo Manual Knight Edition",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1618200
+      },
+      {
+       "name": "EX (O) Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1623200
+      },
+      {
+       "name": "SX Premium Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1639200
+      },
+      {
+       "name": "SX Premium Petrol 1.5L Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1654200
+      },
+      {
+       "name": "King Edition Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1727800
+      },
+      {
+       "name": "King Edition Petrol 1.5L Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1742800
+      },
+      {
+       "name": "S (O) Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1744700
+      },
+      {
+       "name": "SX Premium Petrol 1.5L CVT Speed Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1783700
+      },
+      {
+       "name": "SX Premium Petrol 1.5L CVT Speed Automatic (CVT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1798700
+      },
+      {
+       "name": "SX Premium Diesel 1.5L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1807700
+      },
+      {
+       "name": "SX Premium Diesel 1.5L Turbo Manual Dual Tone",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1822700
+      },
+      {
+       "name": "King Edition Petrol 1.5L CVT Speed Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1868800
+      },
+      {
+       "name": "King Knight Edition Petrol 1.5L CVT Speed Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1883300
+      },
+      {
+       "name": "King Knight Edition Petrol 1.5L CVT Speed Automatic (CVT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1883800
+      },
+      {
+       "name": "King Edition Diesel 1.5L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1895300
+      },
+      {
+       "name": "King Edition Diesel 1.5L Turbo Manual Dual Tone",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1910300
+      },
+      {
+       "name": "King Lounge Edition Petrol 1.5L CVT Speed Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1921700
+      },
+      {
+       "name": "King Lounge Edition Petrol 1.5L Automatic (CVT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1936700
+      },
+      {
+       "name": "King Edition Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1983300
+      },
+      {
+       "name": "King Edition Petrol 1.5L Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1991300
+      },
+      {
+       "name": "King Edition Diesel 1.5L Turbo Automatic (TC) Dual Tone",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1998300
+      },
+      {
+       "name": "King Edition Petrol 1.5L Turbo Automatic (DCT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2006300
+      },
+      {
+       "name": "King Knight Edition Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2016800
+      },
+      {
+       "name": "King Lounge Edition Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2033200
+      },
+      {
+       "name": "King Lounge Edition Diesel 1.5L Turbo Automatic (TC) Dual Tone",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2048200
+      }
+     ]
+    },
+    {
+     "name": "Grand i10 Nios",
+     "key": "grand i10 nios",
+     "source": "https://www.carwale.com/hyundai-cars/grand-i10-nios/",
+     "variants": [
+      {
+       "name": "Era Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 559700
+      },
+      {
+       "name": "Magna Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 638900
+      },
+      {
+       "name": "Corporate Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 661900
+      },
+      {
+       "name": "Sportz Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 694400
+      },
+      {
+       "name": "Sportz Vibe Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 717300
+      },
+      {
+       "name": "Sportz (O) Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 719400
+      },
+      {
+       "name": "Corporate Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 722900
+      },
+      {
+       "name": "Magna CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 735200
+      },
+      {
+       "name": "Sportz Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 746400
+      },
+      {
+       "name": "Asta Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 758600
+      },
+      {
+       "name": "Sportz Vibe Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 769300
+      },
+      {
+       "name": "Sportz (O) Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 773400
+      },
+      {
+       "name": "Sportz (O) Vibe Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 781300
+      },
+      {
+       "name": "Sportz CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 785200
+      },
+      {
+       "name": "Asta Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 810500
+      }
+     ]
+    },
+    {
+     "name": "i20",
+     "key": "i20",
+     "source": "https://www.carwale.com/hyundai-cars/i20/",
+     "variants": [
+      {
+       "name": "Era Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 599700
+      },
+      {
+       "name": "Magna Executive Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 676100
+      },
+      {
+       "name": "Magna Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 706400
+      },
+      {
+       "name": "Sportz Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 786700
+      },
+      {
+       "name": "Sportz (O) Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 840200
+      },
+      {
+       "name": "Sportz (O) Knight Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 849200
+      },
+      {
+       "name": "Asta Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 872700
+      },
+      {
+       "name": "Sportz Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 887700
+      },
+      {
+       "name": "Asta (O) Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 926200
+      },
+      {
+       "name": "Sportz (O) Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 932200
+      },
+      {
+       "name": "Asta (O) Petrol Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 941200
+      },
+      {
+       "name": "Asta (O) Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1045200
+      },
+      {
+       "name": "Asta (O) Knight Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1054700
+      },
+      {
+       "name": "Asta (O) Petrol Automatic Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1060200
+      },
+      {
+       "name": "Asta (O) Knight Edition Petrol Automatic Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1069700
+      }
+     ]
+    },
+    {
+     "name": "Venue",
+     "key": "venue",
+     "source": "https://www.carwale.com/hyundai-cars/venue/",
+     "variants": [
+      {
+       "name": "HX 2 Petrol 1.2L 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 799900
+      },
+      {
+       "name": "HX 2 Petrol 1.0L Turbo 6 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 895898
+      },
+      {
+       "name": "HX 4 Petrol 1.2L 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 903117
+      },
+      {
+       "name": "HX 5 Petrol 1.2L 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 957898
+      },
+      {
+       "name": "HX 5 Petrol 1.2L 5 Speed Manual Knight Edition",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 972798
+      },
+      {
+       "name": "HX 5 Petrol 1.0L Turbo 6 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 995398
+      },
+      {
+       "name": "HX 2 Diesel 1.5L Turbo 6 Speed Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 999471
+      },
+      {
+       "name": "HX 5 Plus Petrol 1.2L 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 999900
+      },
+      {
+       "name": "HX 5 Plus Petrol 1.2L 5 Speed Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1020198
+      },
+      {
+       "name": "HX 6T Petrol 1.2L 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1091298
+      },
+      {
+       "name": "HX 5 Petrol 1.0L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1096898
+      },
+      {
+       "name": "HX 6T Petrol 1.2L 5 Speed Manual Knight Edition",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1106198
+      },
+      {
+       "name": "HX 5 Diesel 1.5L Turbo 6 Speed Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1106952
+      },
+      {
+       "name": "HX 6T Petrol 1.2L 5 Speed Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1109298
+      },
+      {
+       "name": "HX 6T Petrol 1.2L 5 Speed Manual Dual Tone Knight Edition",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1124198
+      },
+      {
+       "name": "HX 5 Diesel 1.5L Turbo 6 Speed Manual Knight Edition",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1125852
+      },
+      {
+       "name": "HX 8 Petrol 1.0L Turbo 6 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1196698
+      },
+      {
+       "name": "HX 5 Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1201452
+      },
+      {
+       "name": "HX 8 Petrol 1.0L Turbo 6 Speed Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1214698
+      },
+      {
+       "name": "HX 6 Petrol 1.0L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1222798
+      },
+      {
+       "name": "HX 6 Petrol 1.0L Turbo Automatic (DCT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1240798
+      },
+      {
+       "name": "HX 7 Diesel 1.5L Turbo 6 Speed Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1289152
+      },
+      {
+       "name": "HX 8 Petrol 1.0L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1305198
+      },
+      {
+       "name": "HX 7 Diesel 1.5L Turbo 6 Speed Manual Dual Tone",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1307152
+      },
+      {
+       "name": "HX 8 Petrol 1.0L Turbo Automatic (DCT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1323198
+      },
+      {
+       "name": "HX 8 Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1383952
+      },
+      {
+       "name": "HX 8 Diesel 1.5L Turbo Automatic (TC) Knight Edition",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1398852
+      },
+      {
+       "name": "HX 8 Diesel 1.5L Turbo Automatic (TC) Dual Tone",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1401952
+      },
+      {
+       "name": "HX 8 Diesel 1.5L Turbo Automatic (TC) Dual Tone Knight Edition",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1416852
+      },
+      {
+       "name": "HX 10 Petrol 1.0L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1470098
+      },
+      {
+       "name": "HX 10 Petrol 1.0L Turbo Automatic (DCT) Knight Edition",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1484198
+      },
+      {
+       "name": "HX 10 Petrol 1.0L Turbo Automatic (DCT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1488098
+      },
+      {
+       "name": "HX 10 Petrol 1.0L Turbo Automatic (DCT) Dual Tone Knight Edition",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1502198
+      },
+      {
+       "name": "HX 10 Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1572052
+      },
+      {
+       "name": "HX 10 Diesel 1.5L Turbo Automatic (TC) Dual Tone",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1590052
+      }
+     ]
+    },
+    {
+     "name": "Verna",
+     "key": "verna",
+     "source": "https://www.carwale.com/hyundai-cars/verna/",
+     "variants": [
+      {
+       "name": "HX 2 Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1099200
+      },
+      {
+       "name": "HX 4 Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1232579
+      },
+      {
+       "name": "HX 4 Petrol 1.5L Manual Matte",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1247174
+      },
+      {
+       "name": "HX 6 Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1326579
+      },
+      {
+       "name": "HX 6 Petrol 1.5L Manual Matte",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1341174
+      },
+      {
+       "name": "HX 6 Petrol 1.5L Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1341579
+      },
+      {
+       "name": "HX 6 Plus Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1388579
+      },
+      {
+       "name": "HX 6 Plus Petrol 1.5L Manual Matte",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1403174
+      },
+      {
+       "name": "HX 6 Plus Petrol 1.5L Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1403579
+      },
+      {
+       "name": "HX 6 Petrol 1.5L Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1447579
+      },
+      {
+       "name": "HX 6 Petrol 1.5L Automatic (CVT) Matte",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1462174
+      },
+      {
+       "name": "HX 6 Petrol 1.5L Automatic (CVT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1462579
+      },
+      {
+       "name": "HX 8 Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1495579
+      },
+      {
+       "name": "HX 6 Plus Petrol 1.5L Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1504579
+      },
+      {
+       "name": "HX 8 Petrol 1.5L Manual Matte",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1510174
+      },
+      {
+       "name": "HX 8 Petrol 1.5L Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1510579
+      },
+      {
+       "name": "HX 6 Plus Petrol 1.5L Automatic (CVT) Matte",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1519579
+      },
+      {
+       "name": "HX 6 Plus Petrol 1.5L Automatic (CVT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1519579
+      },
+      {
+       "name": "HX 8 Petrol 1.5L Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1616579
+      },
+      {
+       "name": "HX 8 Petrol 1.5L Automatic (CVT) Matte",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1631174
+      },
+      {
+       "name": "HX 8 Petrol 1.5L Automatic (CVT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1631579
+      },
+      {
+       "name": "HX 8 Petrol 1.5L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1635579
+      },
+      {
+       "name": "HX 8 Petrol 1.5L Turbo Manual Matte",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1650174
+      },
+      {
+       "name": "HX 8 Petrol 1.5L Turbo Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1650579
+      },
+      {
+       "name": "HX 10 Petrol 1.5L Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1722579
+      },
+      {
+       "name": "HX 10 Petrol 1.5L Automatic (CVT) Matte",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1737174
+      },
+      {
+       "name": "HX 10 Petrol 1.5L Automatic (CVT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1737579
+      },
+      {
+       "name": "HX 8 Petrol 1.5L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1764579
+      },
+      {
+       "name": "HX 8 Petrol 1.5L Turbo Automatic (DCT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1779579
+      },
+      {
+       "name": "HX 8 Petrol 1.5L Turbo Automatic (DCT) Matte",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1779579
+      },
+      {
+       "name": "HX 10 Petrol 1.5L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1832579
+      },
+      {
+       "name": "HX 10 Petrol 1.5L Turbo Automatic (DCT) Matte",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1847174
+      },
+      {
+       "name": "HX 10 Petrol 1.5L Turbo Automatic (DCT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1847579
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Kia",
+   "models": [
+    {
+     "name": "Seltos",
+     "key": "seltos",
+     "source": "https://www.carwale.com/kia-cars/seltos/",
+     "variants": [
+      {
+       "name": "HTE Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1124900
+      },
+      {
+       "name": "HTE (O) Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1241900
+      },
+      {
+       "name": "HTE Diesel 1.5L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1293900
+      },
+      {
+       "name": "HTK Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1341900
+      },
+      {
+       "name": "HTE (O) Petrol 1.5L Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1371900
+      },
+      {
+       "name": "HTE (O) Diesel 1.5L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1403900
+      },
+      {
+       "name": "HTK (O) Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1451900
+      },
+      {
+       "name": "HTK Petrol 1.5L Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1471900
+      },
+      {
+       "name": "HTK Diesel 1.5L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1503900
+      },
+      {
+       "name": "HTE (O) Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1532400
+      },
+      {
+       "name": "HTK (O) Petrol 1.5L Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1581900
+      },
+      {
+       "name": "HTX Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1591900
+      },
+      {
+       "name": "HTK (O) Diesel 1.5L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1613900
+      },
+      {
+       "name": "HTK Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1633900
+      },
+      {
+       "name": "HTK (O) Petrol 1.5L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1661900
+      },
+      {
+       "name": "HTX (A) Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1701900
+      },
+      {
+       "name": "HTX Petrol 1.5L Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1721900
+      },
+      {
+       "name": "HTK (O) Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1743900
+      },
+      {
+       "name": "HTX Diesel 1.5L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1753900
+      },
+      {
+       "name": "HTX Petrol 1.5L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1801900
+      },
+      {
+       "name": "HTX (A) Petrol 1.5L Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1831900
+      },
+      {
+       "name": "HTX (A) Diesel 1.5L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1863900
+      },
+      {
+       "name": "GTX Petrol 1.5L Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1871900
+      },
+      {
+       "name": "HTX Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1883900
+      },
+      {
+       "name": "GTX Petrol 1.5L Automatic (CVT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1891900
+      },
+      {
+       "name": "HTX (A) Petrol 1.5L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1911900
+      },
+      {
+       "name": "GTX Petrol 1.5L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1951900
+      },
+      {
+       "name": "X-Line Petrol 1.5L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1951900
+      },
+      {
+       "name": "GTX Petrol 1.5L Turbo Automatic (DCT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1971900
+      },
+      {
+       "name": "X-Line (A) Petrol 1.5L Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1981900
+      },
+      {
+       "name": "GTX (A) Petrol 1.5L Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1981900
+      },
+      {
+       "name": "HTX (A) Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1993900
+      },
+      {
+       "name": "GTX (A) Petrol 1.5L Automatic (CVT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1999900
+      },
+      {
+       "name": "X-Line (A) Petrol 1.5L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1999900
+      },
+      {
+       "name": "GTX (A) Petrol 1.5L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1999900
+      },
+      {
+       "name": "X-Line Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1999900
+      },
+      {
+       "name": "GTX Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1999900
+      },
+      {
+       "name": "GTX Diesel 1.5L Turbo Automatic (TC) Dual Tone",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2019900
+      },
+      {
+       "name": "GTX (A) Petrol 1.5L Turbo Automatic (DCT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2021400
+      },
+      {
+       "name": "X-Line (A) Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2032400
+      },
+      {
+       "name": "GTX (A) Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2032400
+      },
+      {
+       "name": "GTX (A) Diesel 1.5L Turbo Automatic (TC) Dual Tone",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2052400
+      },
+      {
+       "name": "GTX (O) Petrol 1.5L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2156900
+      },
+      {
+       "name": "X-Line (O) Petrol 1.5L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2156900
+      },
+      {
+       "name": "GTX (O) Petrol 1.5L Turbo Automatic (DCT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2176900
+      },
+      {
+       "name": "GTX (O) Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2181900
+      },
+      {
+       "name": "X-Line (O) Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2181900
+      },
+      {
+       "name": "GTX (O) Diesel 1.5L Turbo Automatic (TC) Dual Tone",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2201900
+      }
+     ]
+    },
+    {
+     "name": "Sonet",
+     "key": "sonet",
+     "source": "https://www.carwale.com/kia-cars/sonet/",
+     "variants": [
+      {
+       "name": "HTE Petrol 1.2L 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 744900
+      },
+      {
+       "name": "HTE (O) Petrol 1.2L 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 787900
+      },
+      {
+       "name": "HTK (O) Petrol 1.2L 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 888900
+      },
+      {
+       "name": "HTK Plus Petrol 1.2L 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 927900
+      },
+      {
+       "name": "HTE (O) Diesel 1.5L Turbo 6 Speed Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 928900
+      },
+      {
+       "name": "HTK (O) Petrol 1.0L Turbo Clutchless Manual (IMT)",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 933900
+      },
+      {
+       "name": "HTK Plus (O) Petrol 1.2L 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 975900
+      },
+      {
+       "name": "HTK (O) Diesel 1.5L Turbo 6 Speed Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 999900
+      },
+      {
+       "name": "HTK (O) Petrol 1.0L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 999900
+      },
+      {
+       "name": "HTE (O) Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 999900
+      },
+      {
+       "name": "HTK Plus (O) Petrol 1.0L Turbo Clutchless Manual (IMT)",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1028900
+      },
+      {
+       "name": "HTK Plus Diesel 1.5L Turbo 6 Speed Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1064900
+      },
+      {
+       "name": "HTK (O) Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1108900
+      },
+      {
+       "name": "HTK Plus (O) Petrol 1.0L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1108900
+      },
+      {
+       "name": "HTK Plus (O) Diesel 1.5L Turbo 6 Speed Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1114900
+      },
+      {
+       "name": "HTK Plus Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1144900
+      },
+      {
+       "name": "HTX Diesel 1.5L Turbo 6 Speed Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1159900
+      },
+      {
+       "name": "HTX Petrol 1.0L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1183900
+      },
+      {
+       "name": "HTK Plus (O) Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1194900
+      },
+      {
+       "name": "HTX Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1238900
+      },
+      {
+       "name": "GTX Plus Petrol 1.0L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1384900
+      },
+      {
+       "name": "GTX Plus Petrol 1.0L Turbo Automatic (DCT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1385887
+      },
+      {
+       "name": "X Line Petrol 1.0L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1388900
+      },
+      {
+       "name": "GTX Plus Diesel 1.5L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1445900
+      },
+      {
+       "name": "GTX Plus Diesel 1.5L Turbo Automatic (TC) Dual Tone",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1446880
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "MG",
+   "models": [
+    {
+     "name": "Astor",
+     "key": "astor",
+     "source": "https://www.carwale.com/mg-cars/astor/",
+     "variants": [
+      {
+       "name": "Sprint Petrol 1.5L Manual Ivory",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 979100
+      },
+      {
+       "name": "Shine Petrol 1.5L Manual Ivory",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1134100
+      },
+      {
+       "name": "Select Petrol 1.5L Manual Ivory",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1240100
+      },
+      {
+       "name": "Sharp Pro Petrol 1.5L Manual Ivory",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1337100
+      },
+      {
+       "name": "Select Petrol 1.5L Automatic (CVT) Ivory",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1356100
+      },
+      {
+       "name": "Sharp Pro Petrol 1.5L Automatic (CVT) Ivory",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1452100
+      },
+      {
+       "name": "Sharp Pro Petrol 1.5L Automatic (CVT) Dual Tone Ivory",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1472100
+      },
+      {
+       "name": "Savvy Pro Petrol 1.5L Automatic (CVT) Ivory",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1530100
+      },
+      {
+       "name": "Savvy Pro Petrol 1.5L Automatic (CVT) Sangria",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1530100
+      },
+      {
+       "name": "Savvy Pro Petrol 1.5L Automatic (CVT) Dual Tone Ivory",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1550100
+      },
+      {
+       "name": "Savvy Pro Petrol 1.5L Automatic (CVT) Dual Tone Sangria",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1550100
+      }
+     ]
+    },
+    {
+     "name": "Hector",
+     "key": "hector",
+     "source": "https://www.carwale.com/mg-cars/hector/",
+     "variants": [
+      {
+       "name": "Style Petrol Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1214000
+      },
+      {
+       "name": "Select Pro Petrol Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1494800
+      },
+      {
+       "name": "Smart Pro Petrol Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1594800
+      },
+      {
+       "name": "Smart Pro Petrol Turbo Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1714800
+      },
+      {
+       "name": "Sharp Pro Petrol Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1764800
+      },
+      {
+       "name": "Sharp Pro Petrol Turbo Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1874800
+      },
+      {
+       "name": "Savvy Pro Petrol Turbo Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1964800
+      },
+      {
+       "name": "Snowstorm Petrol Turbo Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1999800
+      },
+      {
+       "name": "Blackstorm Petrol Turbo Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1999800
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Mahindra",
+   "models": [
+    {
+     "name": "Scorpio N",
+     "key": "scorpio n",
+     "source": "https://www.carwale.com/mahindra-cars/scorpio-n/",
+     "variants": [
+      {
+       "name": "Z2 2WD Petrol 2.0L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1369000
+      },
+      {
+       "name": "Z2 2WD Diesel 2.2L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1419000
+      },
+      {
+       "name": "Z4 2WD Petrol 2.0L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1556692
+      },
+      {
+       "name": "Z4 2WD Diesel 2.2L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1611784
+      },
+      {
+       "name": "Z4 2WD Petrol 2.0L Turbo Automatic (TC) 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1715693
+      },
+      {
+       "name": "Z6 2WD Diesel 2.2L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1717214
+      },
+      {
+       "name": "Z4 2WD Diesel 2.2L Turbo Automatic (TC) 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1768437
+      },
+      {
+       "name": "Z8 S 2WD Petrol 2.0L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1778833
+      },
+      {
+       "name": "Z4 4WD Diesel 2.2L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1802499
+      },
+      {
+       "name": "Z6 2WD Diesel 2.2L Turbo Automatic (TC) 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1882348
+      },
+      {
+       "name": "Z8 S 2WD Diesel 2.2L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1889161
+      },
+      {
+       "name": "Z8 S 2WD Petrol 2.0L Turbo Automatic (TC) 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1926433
+      },
+      {
+       "name": "Z8 2WD Diesel 2.2L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1986062
+      },
+      {
+       "name": "Z8 S 2WD Diesel 2.2L Turbo Automatic (TC) 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1998996
+      },
+      {
+       "name": "Z8 T 2WD Petrol 2.0L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2037848
+      },
+      {
+       "name": "Z8 T 2WD Diesel 2.2L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2065000
+      },
+      {
+       "name": "Z8 L 2WD Petrol 2.0L Turbo Manual 7 STR Adas",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2131387
+      },
+      {
+       "name": "Z8 2WD Diesel 2.2L Turbo Automatic (TC) 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2140837
+      },
+      {
+       "name": "Z8 L 2WD Petrol 2.0L Turbo Manual 6 STR Adas",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2168699
+      },
+      {
+       "name": "Z8 T 2WD Petrol 2.0L Turbo Automatic (TC) 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2184818
+      },
+      {
+       "name": "Z8 L 2WD Diesel 2.2L Turbo Manual 7 STR Adas",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2199000
+      },
+      {
+       "name": "Z8 T 2WD Diesel 2.2L Turbo Automatic (TC) 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2235146
+      },
+      {
+       "name": "Z8 L 2WD Diesel 2.2L Turbo Manual 6 STR Adas",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2246794
+      },
+      {
+       "name": "Z8 T 4WD Diesel 2.2L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2286249
+      },
+      {
+       "name": "Z8 L 2WD Petrol 2.0L Turbo Automatic (TC) 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2287186
+      },
+      {
+       "name": "Z8 L 2WD Petrol 2.0L Turbo Automatic (TC) 6 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2305399
+      },
+      {
+       "name": "Z8 L 2WD Diesel 2.2L Turbo Automatic (TC) 7 STR Adas",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2358999
+      },
+      {
+       "name": "Edition One",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2359000
+      },
+      {
+       "name": "Z8 L 2WD Diesel 2.2L Turbo Automatic (TC) 6 STR Adas",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2399499
+      },
+      {
+       "name": "Z8 L 4WD Diesel 2.2L Turbo Manual 7 STR Adas",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2425145
+      },
+      {
+       "name": "Z8 T 4WD Diesel 2.2L Turbo Automatic (TC) 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2439249
+      },
+      {
+       "name": "Z8 L 4WD Diesel 2.2L Turbo Automatic (TC) 7 STR Adas",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2549000
+      }
+     ]
+    },
+    {
+     "name": "XUV 3XO",
+     "key": "xuv 3xo",
+     "source": "https://www.carwale.com/mahindra-cars/xuv-3xo/",
+     "variants": [
+      {
+       "name": "MX1 Petrol 1.2L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 779000
+      },
+      {
+       "name": "REVX M Petrol 1.2L Turbo Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 859400
+      },
+      {
+       "name": "REVX M (O) Petrol 1.2L Turbo Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 909000
+      },
+      {
+       "name": "MX2 Diesel 1.5L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 936000
+      },
+      {
+       "name": "REVX EDGE Petrol 1.2L Turbo Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 939000
+      },
+      {
+       "name": "REVX EDGE (O) Petrol 1.2L Turbo Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 989000
+      },
+      {
+       "name": "REVX M (O) Petrol 1.2L Turbo Automatic (TC) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 999000
+      },
+      {
+       "name": "MX EDGE CNG 1.2L Turbo Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 999000
+      },
+      {
+       "name": "AX5 Petrol 1.2L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 999900
+      },
+      {
+       "name": "REVX EDGE Diesel 1.5L Turbo Manual Dual Tone",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1059000
+      },
+      {
+       "name": "REVX EDGE Petrol 1.2L Turbo Automatic (TC) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1059000
+      },
+      {
+       "name": "REVX EDGE (O) CNG 1.2L Turbo Manual Dual Tone",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1079000
+      },
+      {
+       "name": "REVX EDGE (O) Diesel 1.5L Turbo Manual Dual Tone",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1109000
+      },
+      {
+       "name": "REVX EDGE (O) Petrol 1.2L Turbo Automatic (TC) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1109000
+      },
+      {
+       "name": "AX5 CNG 1.2L Turbo Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1119000
+      },
+      {
+       "name": "REVX A Petrol 1.2L Turbo Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1127500
+      },
+      {
+       "name": "AX5 Diesel 1.5L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1139500
+      },
+      {
+       "name": "AX5 Petrol 1.2L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1188000
+      },
+      {
+       "name": "REVX EDGE (O) Diesel 1.5L Turbo Automatic (AMT) Dual Tone",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1191000
+      },
+      {
+       "name": "AX5L Petrol 1.2L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1202500
+      },
+      {
+       "name": "AX5 Diesel 1.5L Turbo Automatic (AMT)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1219500
+      },
+      {
+       "name": "AX7 Petrol 1.2L Turbo Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1219500
+      },
+      {
+       "name": "REVX A CNG 1.2L Turbo Manual Dual Tone",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1227000
+      },
+      {
+       "name": "REVX A Petrol 1.2L Turbo Automatic (TC) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1239500
+      },
+      {
+       "name": "AX7 Diesel 1.5L Turbo Manual Dual Tone",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1303500
+      },
+      {
+       "name": "AX5L Petrol 1.2L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1327500
+      },
+      {
+       "name": "AX7L Petrol 1.2L Turbo Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1332500
+      },
+      {
+       "name": "AX7 Petrol 1.2L Turbo Automatic (TC) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1334000
+      },
+      {
+       "name": "AX7 Diesel 1.5L Turbo Automatic (AMT) Dual Tone",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1379500
+      },
+      {
+       "name": "AX7L Diesel 1.5L Turbo Manual Dual Tone",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1407500
+      },
+      {
+       "name": "AX7L Petrol 1.2L Turbo Automatic (TC) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1503500
+      }
+     ]
+    },
+    {
+     "name": "XUV700",
+     "key": "xuv700",
+     "source": "https://www.carwale.com/mahindra-cars/xuv-7xo/",
+     "variants": [
+      {
+       "name": "AX 2WD Petrol 2.0L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1399000
+      },
+      {
+       "name": "AX 2WD Diesel 2.2L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1536499
+      },
+      {
+       "name": "AX3 2WD Petrol 2.0L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1637000
+      },
+      {
+       "name": "AX3 2WD Diesel 2.2L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1687499
+      },
+      {
+       "name": "AX5 2WD Petrol 2.0L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1788000
+      },
+      {
+       "name": "AX3 2WD Petrol 2.0L Turbo Automatic 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1788000
+      },
+      {
+       "name": "AX5 2WD Diesel 2.2L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1837999
+      },
+      {
+       "name": "AX3 2WD Diesel 2.2L Turbo Automatic 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1837999
+      },
+      {
+       "name": "AX7 2WD Petrol 2.0L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1925999
+      },
+      {
+       "name": "AX5 2WD Petrol 2.0L Turbo Automatic 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1938499
+      },
+      {
+       "name": "AX7 2WD Petrol 2.0L Turbo Manual 7 STR Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1941001
+      },
+      {
+       "name": "AX7 2WD Diesel 2.2L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1980000
+      },
+      {
+       "name": "AX5 2WD Diesel 2.2L Turbo Automatic 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1988999
+      },
+      {
+       "name": "AX7 2WD Diesel 2.2L Turbo Manual 7 STR Dual Tone",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1995000
+      },
+      {
+       "name": "AX7 2WD Petrol 2.0L Turbo Automatic 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2068499
+      },
+      {
+       "name": "AX7 2WD Petrol 2.0L Turbo Automatic 7 STR Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2083500
+      },
+      {
+       "name": "AX7 2WD Diesel 2.2L Turbo Automatic 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2115500
+      },
+      {
+       "name": "AX7 2WD Diesel 2.2L Turbo Automatic 7 STR Dual Tone",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2130500
+      },
+      {
+       "name": "AX7 T 2WD Diesel 2.2L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2179000
+      },
+      {
+       "name": "AX7 T 2WD Diesel 2.2L Turbo Manual 7 STR Dual Tone",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2194000
+      },
+      {
+       "name": "AX7 T 2WD Diesel 2.2L Turbo Manual 6 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2198999
+      },
+      {
+       "name": "AX7 T 2WD Diesel 2.2L Turbo Manual 6 STR Dual Tone",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2214001
+      },
+      {
+       "name": "AX7 T 2WD Petrol 2.0L Turbo Automatic 6 STR Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2231053
+      },
+      {
+       "name": "AX7 T 2WD Petrol 2.0L Turbo Automatic 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2275999
+      },
+      {
+       "name": "AX7 T 2WD Petrol 2.0L Turbo Automatic 7 STR Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2291001
+      },
+      {
+       "name": "AX7 T 2WD Petrol 2.0L Turbo Automatic 6 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2295999
+      },
+      {
+       "name": "AX7 T 2WD Diesel 2.2L Turbo Automatic 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2324999
+      },
+      {
+       "name": "AX7 T 2WD Diesel 2.2L Turbo Automatic 7 STR Dual Tone",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2340001
+      },
+      {
+       "name": "AX7 L 2WD Diesel 2.2L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2340499
+      },
+      {
+       "name": "AX7 T 2WD Diesel 2.2L Turbo Automatic 6 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2344999
+      },
+      {
+       "name": "AX7 L 2WD Diesel 2.2L Turbo Manual 7 STR Dual Tone",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2355499
+      },
+      {
+       "name": "AX7 T 2WD Diesel 2.2L Turbo Automatic 6 STR Dual Tone",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2360000
+      },
+      {
+       "name": "AX7 L 2WD Petrol 2.0L Turbo Automatic 7 STR Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2360056
+      },
+      {
+       "name": "AX7 L 2WD Petrol 2.0L Turbo Automatic 6 STR Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2379066
+      },
+      {
+       "name": "AX7 T AWD Diesel 2.2L Turbo Automatic 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2399000
+      },
+      {
+       "name": "AX7 T AWD Diesel 2.2L Turbo Automatic 7 STR Dual Tone",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2414000
+      },
+      {
+       "name": "AX7 L 2WD Petrol 2.0L Turbo Automatic 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2428999
+      },
+      {
+       "name": "AX7 L 2WD Petrol 2.0L Turbo Automatic 6 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2463999
+      },
+      {
+       "name": "AX7 L 2WD Diesel 2.2L Turbo Automatic 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2495999
+      },
+      {
+       "name": "AX7 L 2WD Diesel 2.2L Turbo Automatic 7 STR Dual Tone",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2510999
+      },
+      {
+       "name": "AX7 L 2WD Diesel 2.2L Turbo Automatic 6 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2516000
+      },
+      {
+       "name": "AX7 L 2WD Diesel 2.2L Turbo Automatic 6 STR Dual Tone",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2531000
+      },
+      {
+       "name": "AX7 L AWD Diesel 2.2L Turbo Automatic 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2579000
+      },
+      {
+       "name": "AX7 L AWD Diesel 2.2L Turbo Automatic 7 STR Dual Tone",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2594000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Maruti Suzuki",
+   "models": [
+    {
+     "name": "Alto K10",
+     "key": "alto k10",
+     "source": "https://www.carwale.com/maruti-suzuki-cars/alto-k10/",
+     "variants": [
+      {
+       "name": "STD (O) Petrol Manual 5 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 369902
+      },
+      {
+       "name": "LXi (O) Petrol Manual 5 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 399902
+      },
+      {
+       "name": "VXi (O) Petrol Manual 5 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 452400
+      },
+      {
+       "name": "LXi (O) CNG Manual 4 STR",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 484400
+      },
+      {
+       "name": "VXi (O) Petrol Automatic 5 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 497400
+      },
+      {
+       "name": "VXi Plus (O) Petrol Manual 5 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 499902
+      },
+      {
+       "name": "VXi (O) CNG Manual 4 STR",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 534400
+      },
+      {
+       "name": "VXi Plus (O) Petrol Automatic 5 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 544902
+      }
+     ]
+    },
+    {
+     "name": "Baleno",
+     "key": "baleno",
+     "source": "https://www.carwale.com/maruti-suzuki-cars/baleno/",
+     "variants": [
+      {
+       "name": "Sigma Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 609893
+      },
+      {
+       "name": "Delta Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 699900
+      },
+      {
+       "name": "Delta Petrol Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 749900
+      },
+      {
+       "name": "Delta CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 792400
+      },
+      {
+       "name": "Zeta Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 799900
+      },
+      {
+       "name": "Delta Plus CNG Automatic (AMT)",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 842400
+      },
+      {
+       "name": "Zeta Petrol Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 849900
+      },
+      {
+       "name": "Zeta CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 892400
+      },
+      {
+       "name": "Alpha Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 909900
+      },
+      {
+       "name": "Zeta Plus CNG Automatic (AMT)",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 942400
+      },
+      {
+       "name": "Alpha (O) Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 949900
+      },
+      {
+       "name": "Alpha Petrol Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 959900
+      },
+      {
+       "name": "Alpha (O) Petrol Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 999000
+      }
+     ]
+    },
+    {
+     "name": "Brezza",
+     "key": "brezza",
+     "source": "https://www.carwale.com/maruti-suzuki-cars/brezza/",
+     "variants": [
+      {
+       "name": "Lxi Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 754900
+      },
+      {
+       "name": "Lxi Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 839900
+      },
+      {
+       "name": "Vxi Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 869900
+      },
+      {
+       "name": "Vxi Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 930900
+      },
+      {
+       "name": "Lxi CNG 1.5L Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 944900
+      },
+      {
+       "name": "Zxi Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 998900
+      },
+      {
+       "name": "Vxi CNG 1.5L Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 999000
+      },
+      {
+       "name": "Zxi Petrol 1.0L Turbo Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1013000
+      },
+      {
+       "name": "Zxi Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1059900
+      },
+      {
+       "name": "Vxi Petrol 1.5L Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1060900
+      },
+      {
+       "name": "Zxi Petrol 1.5L Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1075500
+      },
+      {
+       "name": "Zxi Plus Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1130900
+      },
+      {
+       "name": "Zxi Plus Petrol 1.0L Turbo Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1146500
+      },
+      {
+       "name": "Zxi CNG 1.5L Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1164900
+      },
+      {
+       "name": "Zxi CNG 1.5L Manual Dual Tone",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1180500
+      },
+      {
+       "name": "Zxi Petrol 1.5L Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1189900
+      },
+      {
+       "name": "Zxi Petrol 1.5L Automatic Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1205500
+      },
+      {
+       "name": "Zxi Plus Petrol 1.5L Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1359900
+      },
+      {
+       "name": "Zxi Plus Petrol 1.5L Automatic Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1375500
+      }
+     ]
+    },
+    {
+     "name": "Dzire",
+     "key": "dzire",
+     "source": "https://www.carwale.com/maruti-suzuki-cars/dzire/",
+     "variants": [
+      {
+       "name": "LXi Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 633600
+      },
+      {
+       "name": "VXi Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 730100
+      },
+      {
+       "name": "VXi Petrol Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 775100
+      },
+      {
+       "name": "VXi CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 821100
+      },
+      {
+       "name": "ZXi Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 830700
+      },
+      {
+       "name": "VXi CNG Automatic (AMT)",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 863100
+      },
+      {
+       "name": "ZXi Petrol Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 875700
+      },
+      {
+       "name": "ZXi Plus Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 899300
+      },
+      {
+       "name": "ZXi CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 921700
+      },
+      {
+       "name": "ZXi Plus Petrol Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 944300
+      },
+      {
+       "name": "ZXi CNG Automatic (AMT)",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 963700
+      }
+     ]
+    },
+    {
+     "name": "Ertiga",
+     "key": "ertiga",
+     "source": "https://www.carwale.com/maruti-suzuki-cars/ertiga/",
+     "variants": [
+      {
+       "name": "Lxi Petrol Manual Smart Hybrid",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 895000
+      },
+      {
+       "name": "VXi Petrol Manual Smart Hybrid",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 998800
+      },
+      {
+       "name": "VXi CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1097300
+      },
+      {
+       "name": "ZXi Petrol Manual Smart Hybrid",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1106500
+      },
+      {
+       "name": "VXi Petrol Automatic Smart Hybrid",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1133800
+      },
+      {
+       "name": "ZXi Plus Petrol Manual Smart Hybrid",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1184100
+      },
+      {
+       "name": "ZXi CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1205000
+      },
+      {
+       "name": "ZXi Petrol Automatic Smart Hybrid",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1241500
+      },
+      {
+       "name": "ZXi Plus Petrol Automatic Smart Hybrid",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1319100
+      }
+     ]
+    },
+    {
+     "name": "Fronx",
+     "key": "fronx",
+     "source": "https://www.carwale.com/maruti-suzuki-cars/fronx/",
+     "variants": [
+      {
+       "name": "Sigma Petrol 1.2L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 694900
+      },
+      {
+       "name": "Delta Petrol 1.2L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 779900
+      },
+      {
+       "name": "Sigma CNG 1.2L Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 798900
+      },
+      {
+       "name": "Delta Plus Petrol 1.2L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 819500
+      },
+      {
+       "name": "Delta Petrol 1.2L Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 829900
+      },
+      {
+       "name": "Delta Plus Petrol 1.2L Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 869500
+      },
+      {
+       "name": "Delta CNG 1.2L Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 878900
+      },
+      {
+       "name": "Delta Plus Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 901900
+      },
+      {
+       "name": "Zeta Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 980900
+      },
+      {
+       "name": "Alpha Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1065900
+      },
+      {
+       "name": "Alpha Petrol 1.0L Turbo Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1079900
+      },
+      {
+       "name": "Zeta Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1108900
+      },
+      {
+       "name": "Alpha Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1193900
+      },
+      {
+       "name": "Alpha Petrol 1.0L Turbo Automatic (TC) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1207900
+      }
+     ]
+    },
+    {
+     "name": "Grand Vitara",
+     "key": "grand vitara",
+     "source": "https://www.carwale.com/maruti-suzuki-cars/grand-vitara/",
+     "variants": [
+      {
+       "name": "Sigma 2WD Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1076500
+      },
+      {
+       "name": "Delta 2WD Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1214700
+      },
+      {
+       "name": "Delta 2WD CNG 1.5L Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1304700
+      },
+      {
+       "name": "Delta 2WD Petrol 1.5L Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1349700
+      },
+      {
+       "name": "Zeta (O) 2WD Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1389100
+      },
+      {
+       "name": "Zeta 2WD Petrol 1.5L Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1390400
+      },
+      {
+       "name": "Zeta 2WD Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1400400
+      },
+      {
+       "name": "Zeta (O) 2WD Petrol 1.5L Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1404500
+      },
+      {
+       "name": "Zeta 2WD CNG 1.5L Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1480400
+      },
+      {
+       "name": "Zeta 2WD Petrol 1.5L Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1520000
+      },
+      {
+       "name": "Zeta (O) 2WD Petrol 1.5L Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1524100
+      },
+      {
+       "name": "Alpha 2WD Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1534700
+      },
+      {
+       "name": "Zeta 2WD Petrol 1.5L Automatic (TC) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1535400
+      },
+      {
+       "name": "Alpha (O) 2WD Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1538700
+      },
+      {
+       "name": "Zeta (O) 2WD Petrol 1.5L Automatic (TC) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1544500
+      },
+      {
+       "name": "Alpha 2WD Petrol 1.5L Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1550100
+      },
+      {
+       "name": "Alpha (O) 2WD Petrol 1.5L Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1554100
+      },
+      {
+       "name": "Delta Plus 2WD Hybrid (Electric + Petrol) 1.5L Automatic (e-CVT)",
+       "fuel": "hybrid",
+       "trans": "automatic",
+       "price": 1668300
+      },
+      {
+       "name": "Alpha 2WD Petrol 1.5L Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1669700
+      },
+      {
+       "name": "Alpha (O) 2WD Petrol 1.5L Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1673700
+      },
+      {
+       "name": "Alpha 2WD Petrol 1.5L Automatic (TC) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1685100
+      },
+      {
+       "name": "Alpha (O) 2WD Petrol 1.5L Automatic (TC) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1689100
+      },
+      {
+       "name": "Zeta Plus 2WD Hybrid (Electric + Petrol) 1.5L Automatic (e-CVT)",
+       "fuel": "hybrid",
+       "trans": "automatic",
+       "price": 1796600
+      },
+      {
+       "name": "Alpha AWD Petrol 1.5L Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1804700
+      },
+      {
+       "name": "Zeta Plus 2WD Hybrid (Electric + Petrol) 1.5L Automatic (e-CVT) Dual Tone",
+       "fuel": "hybrid",
+       "trans": "automatic",
+       "price": 1812000
+      },
+      {
+       "name": "Alpha AWD Petrol 1.5L Automatic (TC) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1820100
+      },
+      {
+       "name": "Zeta Plus (O) 2WD Hybrid (Electric + Petrol) 1.5L Automatic (e-CVT)",
+       "fuel": "hybrid",
+       "trans": "automatic",
+       "price": 1855300
+      },
+      {
+       "name": "Alpha (O) AWD Petrol 1.5L Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1862600
+      },
+      {
+       "name": "Zeta Plus (O) 2WD Hybrid (Electric + Petrol) 1.5L Automatic (e-CVT) Dual Tone",
+       "fuel": "hybrid",
+       "trans": "automatic",
+       "price": 1870700
+      },
+      {
+       "name": "Alpha (O) AWD Petrol 1.5L Automatic (TC) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1878000
+      },
+      {
+       "name": "Alpha Plus 2WD Hybrid (Electric + Petrol) 1.5L Automatic (e-CVT)",
+       "fuel": "hybrid",
+       "trans": "automatic",
+       "price": 1955200
+      },
+      {
+       "name": "Alpha Plus (O) 2WD Hybrid (Electric + Petrol) 1.5L Automatic (e-CVT)",
+       "fuel": "hybrid",
+       "trans": "automatic",
+       "price": 1962000
+      },
+      {
+       "name": "Alpha Plus 2WD Hybrid (Electric + Petrol) 1.5L Automatic (e-CVT) Dual Tone",
+       "fuel": "hybrid",
+       "trans": "automatic",
+       "price": 1970600
+      },
+      {
+       "name": "Alpha Plus (O) 2WD Hybrid (Electric + Petrol) 1.5L Automatic (e-CVT) Dual Tone",
+       "fuel": "hybrid",
+       "trans": "automatic",
+       "price": 1977400
+      },
+      {
+       "name": "Phantom Blaq Edition",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2022400
+      }
+     ]
+    },
+    {
+     "name": "Swift",
+     "key": "swift",
+     "source": "https://www.carwale.com/maruti-suzuki-cars/swift/",
+     "variants": [
+      {
+       "name": "LXi Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 583900
+      },
+      {
+       "name": "VXi Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 667900
+      },
+      {
+       "name": "VXi (O) Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 693900
+      },
+      {
+       "name": "VXi Petrol Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 712900
+      },
+      {
+       "name": "VXi (O) Petrol Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 738900
+      },
+      {
+       "name": "VXi CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 757400
+      },
+      {
+       "name": "ZXi Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 761900
+      },
+      {
+       "name": "VXi (O) CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 783400
+      },
+      {
+       "name": "VXi CNG Automatic (AMT)",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 802400
+      },
+      {
+       "name": "ZXi Petrol Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 806900
+      },
+      {
+       "name": "VXi (O) CNG Automatic (AMT)",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 828400
+      },
+      {
+       "name": "ZXi Plus Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 828900
+      },
+      {
+       "name": "ZXi Plus Petrol Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 843900
+      },
+      {
+       "name": "ZXi CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 851400
+      },
+      {
+       "name": "ZXi Plus Petrol Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 873900
+      },
+      {
+       "name": "ZXi Plus Petrol Automatic (AMT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 888900
+      },
+      {
+       "name": "ZXi CNG Automatic (AMT)",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 896400
+      }
+     ]
+    },
+    {
+     "name": "Wagon R",
+     "key": "wagon r",
+     "source": "https://www.carwale.com/maruti-suzuki-cars/wagon-r/",
+     "variants": [
+      {
+       "name": "LXi Petrol 1.0L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 498900
+      },
+      {
+       "name": "VXi Petrol 1.0L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 556900
+      },
+      {
+       "name": "LXi CNG 1.0L Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 598900
+      },
+      {
+       "name": "VXi Petrol 1.0L Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 599400
+      },
+      {
+       "name": "ZXi Petrol 1.2L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 599900
+      },
+      {
+       "name": "ZXi Plus Petrol 1.2L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 643900
+      },
+      {
+       "name": "ZXi Petrol 1.2L Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 645900
+      },
+      {
+       "name": "VXi CNG 1.0L Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 654400
+      },
+      {
+       "name": "ZXi Plus Petrol 1.2L Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 654900
+      },
+      {
+       "name": "ZXi Plus Petrol 1.2L Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 688900
+      },
+      {
+       "name": "ZXi Plus Petrol 1.2L Automatic Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 699900
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Renault",
+   "models": [
+    {
+     "name": "Kiger",
+     "key": "kiger",
+     "source": "https://www.carwale.com/renault-cars/kiger/",
+     "variants": [
+      {
+       "name": "Authentic Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 581000
+      },
+      {
+       "name": "Authentic CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 581000
+      },
+      {
+       "name": "Evolution Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 659000
+      },
+      {
+       "name": "Evolution CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 659000
+      },
+      {
+       "name": "Evolution Plus Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 703000
+      },
+      {
+       "name": "Evolution Petrol Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 703000
+      },
+      {
+       "name": "Evolution Plus Petrol Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 749000
+      },
+      {
+       "name": "Techno Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 760000
+      },
+      {
+       "name": "Techno CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 760000
+      },
+      {
+       "name": "Techno Petrol Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 760000
+      },
+      {
+       "name": "Evolution Plus Petrol Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 793000
+      },
+      {
+       "name": "Techno Petrol Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 810000
+      },
+      {
+       "name": "Techno Petrol Automatic (AMT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 810000
+      },
+      {
+       "name": "Emotion CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 850000
+      },
+      {
+       "name": "Emotion Petrol Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 850000
+      },
+      {
+       "name": "Emotion Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 850000
+      },
+      {
+       "name": "Techno Petrol Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 850000
+      },
+      {
+       "name": "Techno Petrol Turbo Automatic (CVT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 940000
+      },
+      {
+       "name": "Emotion Petrol Turbo Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 940000
+      },
+      {
+       "name": "Emotion Petrol Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 940000
+      },
+      {
+       "name": "Techno Petrol Turbo Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 940000
+      },
+      {
+       "name": "Emotion Petrol Turbo Automatic (CVT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1040000
+      },
+      {
+       "name": "Emotion Petrol Turbo Automatic (CVT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1040000
+      }
+     ]
+    },
+    {
+     "name": "Kwid",
+     "key": "kwid",
+     "source": "https://www.carwale.com/renault-cars/kwid/",
+     "variants": [
+      {
+       "name": "Evolution CNG 1.0L Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 452900
+      },
+      {
+       "name": "Evolution Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 452900
+      },
+      {
+       "name": "Evolution Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 489900
+      },
+      {
+       "name": "Climber Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 514900
+      },
+      {
+       "name": "Climber CNG 1.0L Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 514900
+      },
+      {
+       "name": "Climber Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 560900
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Skoda",
+   "models": [
+    {
+     "name": "Kushaq",
+     "key": "kushaq",
+     "source": "https://www.carwale.com/skoda-cars/kushaq/",
+     "variants": [
+      {
+       "name": "Classic Plus Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1069000
+      },
+      {
+       "name": "Classic Plus Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1304000
+      },
+      {
+       "name": "Signature  Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1469000
+      },
+      {
+       "name": "Sportline  Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1489000
+      },
+      {
+       "name": "Signature  Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1569000
+      },
+      {
+       "name": "Sportline  Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1589000
+      },
+      {
+       "name": "Prestige  Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1694000
+      },
+      {
+       "name": "Sportline  Petrol 1.5L Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1699000
+      },
+      {
+       "name": "Prestige  Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1779000
+      },
+      {
+       "name": "Monte Carlo Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1809000
+      },
+      {
+       "name": "Prestige  Petrol 1.5L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1899000
+      },
+      {
+       "name": "Monte Carlo Petrol 1.5L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1919000
+      }
+     ]
+    },
+    {
+     "name": "Slavia",
+     "key": "slavia",
+     "source": "https://www.carwale.com/skoda-cars/slavia/",
+     "variants": [
+      {
+       "name": "Classic Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 999900
+      },
+      {
+       "name": "Classic Plus Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1099000
+      },
+      {
+       "name": "Classic Plus Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1249000
+      },
+      {
+       "name": "Signature Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1394000
+      },
+      {
+       "name": "Sportline Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1434000
+      },
+      {
+       "name": "Signature Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1494000
+      },
+      {
+       "name": "Sportline Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1534000
+      },
+      {
+       "name": "Prestige Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1589000
+      },
+      {
+       "name": "Prestige Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1689000
+      },
+      {
+       "name": "Monte Carlo Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1729000
+      },
+      {
+       "name": "Prestige Petrol 1.5L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1859000
+      },
+      {
+       "name": "Monte Carlo Petrol 1.5L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1884000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Tata",
+   "models": [
+    {
+     "name": "Altroz",
+     "key": "altroz",
+     "source": "https://www.carwale.com/tata-cars/altroz/",
+     "variants": [
+      {
+       "name": "Smart Petrol 1.2L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 599990
+      },
+      {
+       "name": "Pure Petrol 1.2L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 717990
+      },
+      {
+       "name": "Smart CNG 1.2L Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 729990
+      },
+      {
+       "name": "Pure S Petrol 1.2L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 747990
+      },
+      {
+       "name": "Pure Petrol 1.2L Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 774990
+      },
+      {
+       "name": "Pure S Petrol 1.2L Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 804990
+      },
+      {
+       "name": "Creative Petrol 1.2L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 812990
+      },
+      {
+       "name": "Pure CNG 1.2L Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 822990
+      },
+      {
+       "name": "Pure Diesel 1.5L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 832990
+      },
+      {
+       "name": "Creative S Petrol 1.2L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 847990
+      },
+      {
+       "name": "Pure S CNG 1.2L Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 852990
+      },
+      {
+       "name": "Creative Petrol 1.2L Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 869990
+      },
+      {
+       "name": "Pure CNG 1.2L Automatic (AMT)",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 877990
+      },
+      {
+       "name": "Creative S Petrol 1.2L Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 904990
+      },
+      {
+       "name": "Pure S CNG 1.2L Automatic (AMT)",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 907990
+      },
+      {
+       "name": "Creative CNG 1.2L Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 917990
+      },
+      {
+       "name": "Accomplished S Petrol 1.2L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 932990
+      },
+      {
+       "name": "Creative S CNG 1.2L Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 952990
+      },
+      {
+       "name": "Creative S Diesel 1.5L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 962990
+      },
+      {
+       "name": "Creative S Petrol 1.2L Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 967990
+      },
+      {
+       "name": "Creative CNG 1.2L Automatic (AMT)",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 972990
+      },
+      {
+       "name": "Creative S CNG 1.2L Automatic (AMT)",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 999990
+      },
+      {
+       "name": "Accomplished S CNG 1.2L Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1037990
+      },
+      {
+       "name": "Accomplished S Diesel 1.5L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1047990
+      },
+      {
+       "name": "Accomplished S Petrol 1.2L Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1052990
+      },
+      {
+       "name": "Accomplished Plus S Petrol 1.2L Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1077990
+      },
+      {
+       "name": "Accomplished S CNG 1.2L Automatic (AMT)",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 1092990
+      }
+     ]
+    },
+    {
+     "name": "Harrier",
+     "key": "harrier",
+     "source": "https://www.carwale.com/tata-cars/harrier/",
+     "variants": [
+      {
+       "name": "Smart Petrol 1.5L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1299990
+      },
+      {
+       "name": "Smart Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1399990
+      },
+      {
+       "name": "Pure X Petrol 1.5L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1651990
+      },
+      {
+       "name": "Pure X Petrol 1.5L Turbo Manual Dark Edition",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1716990
+      },
+      {
+       "name": "Adventure X Petrol 1.5L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1736990
+      },
+      {
+       "name": "Pure X Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1757990
+      },
+      {
+       "name": "Adventure X Plus  Petrol 1.5L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1771990
+      },
+      {
+       "name": "Adventure X Dark Edition Petrol 1.5L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1791990
+      },
+      {
+       "name": "Pure X Petrol 1.5L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1801990
+      },
+      {
+       "name": "Adventure X Plus  Dark Edition Petrol 1.5L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1821990
+      },
+      {
+       "name": "Pure X Dark Edition Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1822990
+      },
+      {
+       "name": "Pure X Dark Edition Petrol 1.5L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1846990
+      },
+      {
+       "name": "Adventure X Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1857990
+      },
+      {
+       "name": "Adventure X Petrol 1.5L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1896990
+      },
+      {
+       "name": "Adventure X Plus  Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1897990
+      },
+      {
+       "name": "Pure X Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1907990
+      },
+      {
+       "name": "Adventure X Dark Edition Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1912990
+      },
+      {
+       "name": "Adventure X Plus  Petrol 1.5L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1931990
+      },
+      {
+       "name": "Adventure X Dark Edition Petrol 1.5L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1941990
+      },
+      {
+       "name": "Adventure X Plus  Dark Edition Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1947990
+      },
+      {
+       "name": "Pure X Dark Edition Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1962990
+      },
+      {
+       "name": "Adventure X Plus  Dark Edition Petrol 1.5L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1981990
+      },
+      {
+       "name": "Adventure X Plus  Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1999990
+      },
+      {
+       "name": "Adventure X Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1999990
+      },
+      {
+       "name": "Fearless X Petrol 1.5L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2036990
+      },
+      {
+       "name": "Adventure X Dark Edition Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2062990
+      },
+      {
+       "name": "Adventure X Plus  Dark Edition Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2102990
+      },
+      {
+       "name": "Fearless X Dark Edition Petrol 1.5L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2106990
+      },
+      {
+       "name": "Fearless X Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2152990
+      },
+      {
+       "name": "Fearless X Dark Edition Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2207990
+      },
+      {
+       "name": "Fearless X Petrol 1.5L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2211990
+      },
+      {
+       "name": "Fearless X Plus  Petrol 1.5L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2246990
+      },
+      {
+       "name": "Fearless X Dark Edition Petrol 1.5L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2266990
+      },
+      {
+       "name": "Fearless X Plus  Petrol 1.5L Turbo Manual Dark Edition",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2301990
+      },
+      {
+       "name": "Fearless Ultra Petrol 1.5L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2306990
+      },
+      {
+       "name": "Fearless X Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2307990
+      },
+      {
+       "name": "Fearless Ultra Petrol 1.5L Turbo Manual Dark Edition",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2351990
+      },
+      {
+       "name": "Fearless X Plus  Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2352990
+      },
+      {
+       "name": "Fearless Ultra Red Dark Petrol 1.5L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2361990
+      },
+      {
+       "name": "Fearless X Dark Edition Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2362990
+      },
+      {
+       "name": "Stealth Edition Petrol 1.5L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2367990
+      },
+      {
+       "name": "Fearless X Plus  Petrol 1.5L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2391990
+      },
+      {
+       "name": "Fearless X Plus  Dark Edition Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2407990
+      },
+      {
+       "name": "Fearless Ultra Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2412990
+      },
+      {
+       "name": "Fearless X Plus  Dark Edition Petrol 1.5L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2446990
+      },
+      {
+       "name": "Fearless Ultra Petrol 1.5L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2451990
+      },
+      {
+       "name": "Fearless Ultra Diesel 2.0L Turbo Manual Dark Edition",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2457990
+      },
+      {
+       "name": "Fearless Ultra Red Dark Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2467990
+      },
+      {
+       "name": "Stealth Edition Diesel 2.0L Turbo Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2473990
+      },
+      {
+       "name": "Fearless Ultra Petrol 1.5L Turbo Automatic (TC) Dark Edition",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2496990
+      },
+      {
+       "name": "Fearless X Plus  Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2497990
+      },
+      {
+       "name": "Fearless Ultra Red Dark Petrol 1.5L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2506990
+      },
+      {
+       "name": "Stealth Edition Petrol 1.5L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2511990
+      },
+      {
+       "name": "Fearless X Plus  Dark Edition Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2552990
+      },
+      {
+       "name": "Fearless Ultra Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2557990
+      },
+      {
+       "name": "Fearless Ultra Diesel 2.0L Turbo Automatic (TC) Dark Edition",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2602990
+      },
+      {
+       "name": "Fearless Ultra Red Dark Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2612990
+      },
+      {
+       "name": "Stealth Edition Diesel 2.0L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2618990
+      }
+     ]
+    },
+    {
+     "name": "Nexon",
+     "key": "nexon",
+     "source": "https://www.carwale.com/tata-cars/nexon/",
+     "variants": [
+      {
+       "name": "Smart Petrol 1.2L Turbo 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 744990
+      },
+      {
+       "name": "Smart Plus Petrol 1.2L Turbo 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 826990
+      },
+      {
+       "name": "Smart CNG 1.2L Turbo 6 Speed Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 839990
+      },
+      {
+       "name": "Smart Plus (S) Petrol 1.2L Turbo 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 856990
+      },
+      {
+       "name": "Smart Plus Petrol 1.2L Turbo Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 896990
+      },
+      {
+       "name": "Pure Plus Petrol 1.2L Turbo 6 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 911990
+      },
+      {
+       "name": "Smart Plus Diesel 1.5L Turbo 6 Speed Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 931990
+      },
+      {
+       "name": "Smart Plus CNG 1.2L Turbo 6 Speed Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 931990
+      },
+      {
+       "name": "Pure Plus (S) Petrol 1.2L Turbo 6 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 941990
+      },
+      {
+       "name": "Smart Plus (S) Diesel 1.5L Turbo 6 Speed Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 961990
+      },
+      {
+       "name": "Smart Plus (S) CNG 1.2L Turbo 6 Speed Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 961990
+      },
+      {
+       "name": "Pure Plus (PS) Petrol 1.2L Turbo 6 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 976990
+      },
+      {
+       "name": "Pure Plus Petrol 1.2L Turbo Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 976990
+      },
+      {
+       "name": "Pure Plus (S) Petrol 1.2L Turbo Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1004990
+      },
+      {
+       "name": "Pure Plus CNG 1.2L Turbo 6 Speed Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1004990
+      },
+      {
+       "name": "Creative Petrol 1.2L Turbo 6 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1021990
+      },
+      {
+       "name": "Creative Petrol 1.2L Turbo 6 Speed Manual Camo",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1021990
+      },
+      {
+       "name": "Pure Plus Diesel 1.5L Turbo 6 Speed Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1026990
+      },
+      {
+       "name": "Pure Plus (S) CNG 1.2L Turbo 6 Speed Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1026990
+      },
+      {
+       "name": "Pure Plus (PS) Petrol 1.2L Turbo Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1031990
+      },
+      {
+       "name": "Creative Plus (S) Petrol 1.2L Turbo 6 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1051990
+      },
+      {
+       "name": "Pure Plus (S) Diesel 1.5L Turbo 6 Speed Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1056990
+      },
+      {
+       "name": "Pure Plus (PS) CNG 1.2L Turbo 6 Speed Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1066990
+      },
+      {
+       "name": "Pure Plus (PS) Diesel 1.5L Turbo 6 Speed Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1076990
+      },
+      {
+       "name": "Creative Plus (S) Petrol 1.2L Turbo 6 Speed Manual Camo",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1076990
+      },
+      {
+       "name": "Creative Petrol 1.2L Turbo Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1091990
+      },
+      {
+       "name": "Pure Plus Diesel 1.5L Turbo Automatic (AMT)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1091990
+      },
+      {
+       "name": "Creative Plus (S) Petrol 1.2L Turbo 6 Speed Manual Dark Edition",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1096990
+      },
+      {
+       "name": "Creative Petrol 1.2L Turbo Automatic (AMT) Camo",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1116990
+      },
+      {
+       "name": "Creative Plus (S) Petrol 1.2L Turbo Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1121990
+      },
+      {
+       "name": "Creative CNG 1.2L Turbo 6 Speed Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1126990
+      },
+      {
+       "name": "Pure Plus (PS) Diesel 1.5L Turbo Automatic (AMT)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1141990
+      },
+      {
+       "name": "Creative Diesel 1.5L Turbo 6 Speed Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1141990
+      },
+      {
+       "name": "Creative Petrol 1.2L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1146990
+      },
+      {
+       "name": "Creative Plus (S) Petrol 1.2L Turbo Automatic (AMT) Camo",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1146990
+      },
+      {
+       "name": "Creative CNG 1.2L Turbo 6 Speed Manual Camo",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1151990
+      },
+      {
+       "name": "Creative Plus (PS) Petrol 1.2L Turbo 6 Speed Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1151990
+      },
+      {
+       "name": "Creative Plus (S) CNG 1.2L Turbo 6 Speed Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1156990
+      },
+      {
+       "name": "Creative Plus (S) Diesel 1.5L Turbo 6 Speed Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1166990
+      },
+      {
+       "name": "Creative Diesel 1.5L Turbo 6 Speed Manual Camo",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1166990
+      },
+      {
+       "name": "Creative Plus (S) Petrol 1.2L Turbo Automatic (AMT) Dark Edition",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1166990
+      },
+      {
+       "name": "Creative Petrol 1.2L Turbo Automatic (DCT) Camo",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1171990
+      },
+      {
+       "name": "Creative Plus (PS) Petrol 1.2L Turbo 6 Speed Manual Dual Tone Camo",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1176990
+      },
+      {
+       "name": "Creative Plus (S) CNG 1.2L Turbo 6 Speed Manual Camo",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1181990
+      },
+      {
+       "name": "Creative Plus (PS) Petrol 1.2L Turbo 6 Speed Manual Dual Tone Dark Edition",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1191990
+      },
+      {
+       "name": "Creative Plus (S) Diesel 1.5L Turbo 6 Speed Manual Camo",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1191990
+      },
+      {
+       "name": "Creative Plus (S) CNG 1.2L Turbo 6 Speed Manual Dark Edition",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1196990
+      },
+      {
+       "name": "Creative Diesel 1.5L Turbo Automatic (AMT)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1201990
+      },
+      {
+       "name": "Creative Plus (S) Diesel 1.5L Turbo 6 Speed Manual Dark Edition",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1211990
+      },
+      {
+       "name": "Creative Diesel 1.5L Turbo Automatic (AMT) Camo",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1226990
+      },
+      {
+       "name": "Creative Plus (S) Diesel 1.5L Turbo Automatic (AMT)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1231990
+      },
+      {
+       "name": "Fearless Plus (PS) Petrol 1.2L Turbo 6 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1246990
+      },
+      {
+       "name": "Creative Plus (PS) CNG 1.2L Turbo 6 Speed Manual Dual Tone",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1251990
+      },
+      {
+       "name": "Creative Plus (S) Diesel 1.5L Turbo Automatic (AMT) Camo",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1256990
+      },
+      {
+       "name": "Creative Plus (PS) Diesel 1.5L Turbo 6 Speed Manual Dual Tone",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1266990
+      },
+      {
+       "name": "Fearless Plus (PS) Petrol 1.2L Turbo 6 Speed Manual Dark Edition",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1266990
+      },
+      {
+       "name": "Creative Plus (PS) Petrol 1.2L Turbo Automatic (DCT) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1271990
+      },
+      {
+       "name": "Fearless Plus (PS) Petrol 1.2L Turbo 6 Speed Manual Camo",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1271990
+      },
+      {
+       "name": "Fearless Plus (PS) Petrol 1.2L Turbo 6 Speed Manual Red Dark Edition",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1276990
+      },
+      {
+       "name": "Creative Plus (S) Diesel 1.5L Turbo Automatic (AMT) Dark Edition",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1276990
+      },
+      {
+       "name": "Creative Plus (PS) CNG 1.2L Turbo 6 Speed Manual Camo",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1276990
+      },
+      {
+       "name": "Creative Plus (PS) CNG 1.2L Turbo 6 Speed Manual Dark Edition",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1291990
+      },
+      {
+       "name": "Creative Plus (PS) Petrol 1.2L Turbo Automatic (DCT) Dual Tone Camo",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1296990
+      },
+      {
+       "name": "Creative Plus (PS) Diesel 1.5L Turbo 6 Speed Manual Dual Tone Dark Edition",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1306990
+      },
+      {
+       "name": "Creative Plus (PS) Petrol 1.2L Turbo Automatic (DCT) Dual Tone Dark Edition",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1308990
+      },
+      {
+       "name": "Creative Plus (PS) Diesel 1.5L Turbo Automatic (AMT) Dual Tone",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1331990
+      },
+      {
+       "name": "Fearless Plus (PS) Petrol 1.2L Turbo Automatic (DCT) Dark Edition",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1344790
+      },
+      {
+       "name": "Fearless Plus (PS) CNG 1.2L Turbo 6 Speed Manual Dual Tone",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1346990
+      },
+      {
+       "name": "Creative Plus (PS) CNG 1.2L Turbo 6 Speed Manual Red Dark Edition",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1359990
+      },
+      {
+       "name": "Fearless Plus (PS) Diesel 1.5L Turbo 6 Speed Manual Dual Tone",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1361990
+      },
+      {
+       "name": "Fearless Plus (PS) CNG 1.2L Turbo 6 Speed Manual Dark Edition",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1366990
+      },
+      {
+       "name": "Fearless Plus (PS) CNG 1.2L Turbo 6 Speed Manual Camo",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1371990
+      },
+      {
+       "name": "Creative Plus (PS) Diesel 1.5L Turbo Automatic (AMT) Dual Tone Dark Edition",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1371990
+      },
+      {
+       "name": "Fearless Plus (PS) CNG 1.2L Turbo 6 Speed Manual Red Dark Edition",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1376990
+      },
+      {
+       "name": "Fearless Plus (PS) Diesel 1.5L Turbo 6 Speed Manual Dark Edition",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1381990
+      },
+      {
+       "name": "Fearless Plus A (PS) Petrol 1.2L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1381990
+      },
+      {
+       "name": "Fearless Plus (PS) Diesel 1.5L Turbo 6 Speed Manual Dual Tone Red Dark Edition",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1391990
+      },
+      {
+       "name": "Fearless Plus A (PS) Petrol 1.2L Turbo Automatic (DCT) Dark Edition",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1401990
+      },
+      {
+       "name": "Fearless Plus A (PS) Petrol 1.2L Turbo Automatic (DCT) Camo",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1406990
+      },
+      {
+       "name": "Fearless Plus A (PS) Petrol 1.2L Turbo Automatic (DCT) Red Dark Edition",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1411990
+      },
+      {
+       "name": "Fearless Plus (PS) Diesel 1.5L Turbo Automatic (AMT) Dual Tone",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1426990
+      },
+      {
+       "name": "Fearless Plus (PS) Petrol 1.2L Turbo Automatic (AMT) Red Dark Edition",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1439990
+      },
+      {
+       "name": "Fearless Plus (PS) Diesel 1.5L Turbo Automatic (AMT) Dark Edition",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1446990
+      },
+      {
+       "name": "Fearless Plus (PS) Diesel 1.5L Turbo Automatic (AMT) Red Dark Edition",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1456990
+      }
+     ]
+    },
+    {
+     "name": "Punch",
+     "key": "punch",
+     "source": "https://www.carwale.com/tata-cars/punch/",
+     "variants": [
+      {
+       "name": "Smart Petrol 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 579990
+      },
+      {
+       "name": "Pure Petrol 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 669990
+      },
+      {
+       "name": "Smart CNG 5 Speed Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 689990
+      },
+      {
+       "name": "Pure Plus Petrol 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 721990
+      },
+      {
+       "name": "Pure Plus (S) Petrol 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 756990
+      },
+      {
+       "name": "Pure CNG 5 Speed Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 773990
+      },
+      {
+       "name": "Pure Plus Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 779990
+      },
+      {
+       "name": "Adventure Petrol 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 781990
+      },
+      {
+       "name": "Pure Plus (S) Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 814990
+      },
+      {
+       "name": "Adventure (S) Petrol 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 816990
+      },
+      {
+       "name": "Pure Plus CNG 5 Speed Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 825990
+      },
+      {
+       "name": "Adventure Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 839990
+      },
+      {
+       "name": "Accomplished  Petrol 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 851990
+      },
+      {
+       "name": "Adventure Petrol Turbo 6 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 851990
+      },
+      {
+       "name": "Pure Plus (S) CNG 5 Speed Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 860990
+      },
+      {
+       "name": "Pure Plus CNG Automatic",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 883990
+      },
+      {
+       "name": "Adventure CNG 5 Speed Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 885990
+      },
+      {
+       "name": "Accomplished  Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 909990
+      },
+      {
+       "name": "Adventure (S) CNG 5 Speed Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 920990
+      },
+      {
+       "name": "Accomplished Plus (S) Petrol 5 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 921990
+      },
+      {
+       "name": "Adventure CNG Automatic",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 943990
+      },
+      {
+       "name": "Accomplished  CNG 5 Speed Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 955990
+      },
+      {
+       "name": "Adventure (S) CNG Automatic",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 978990
+      },
+      {
+       "name": "Accomplished Plus (S) Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 979990
+      },
+      {
+       "name": "Accomplished Plus (S) Petrol Turbo 6 Speed Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 999990
+      },
+      {
+       "name": "Accomplished Plus (S) CNG Automatic",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 1083990
+      }
+     ]
+    },
+    {
+     "name": "Safari",
+     "key": "safari",
+     "source": "https://www.carwale.com/tata-cars/safari/",
+     "variants": [
+      {
+       "name": "Smart Petrol 1.5L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1339990
+      },
+      {
+       "name": "Smart Diesel 2.0L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1484990
+      },
+      {
+       "name": "Pure X Petrol 1.5L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1696990
+      },
+      {
+       "name": "Pure X Dark Petrol 1.5L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1746990
+      },
+      {
+       "name": "Pure X Diesel 2.0L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1802990
+      },
+      {
+       "name": "Adventure X Plus  Petrol 1.5L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1826990
+      },
+      {
+       "name": "Pure X Petrol 1.5L Turbo Automatic 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1846990
+      },
+      {
+       "name": "Pure X Dark Edition Diesel 2.0L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1867990
+      },
+      {
+       "name": "Adventure X Plus Dark Petrol 1.5L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1881990
+      },
+      {
+       "name": "Pure X Dark Edition Petrol 1.5L Turbo Automatic 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1896990
+      },
+      {
+       "name": "Adventure X Plus  Diesel 2.0L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1947990
+      },
+      {
+       "name": "Pure X Diesel 2.0L Turbo Automatic 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1952990
+      },
+      {
+       "name": "Adventure X Plus  Petrol 1.5L Turbo Automatic 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1991990
+      },
+      {
+       "name": "Pure X Dark Edition Diesel 2.0L Turbo Automatic 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 1999990
+      },
+      {
+       "name": "Adventure X Plus Dark Diesel 2.0L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1999990
+      },
+      {
+       "name": "Adventure X Plus Dark Petrol 1.5L Turbo Automatic 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2041990
+      },
+      {
+       "name": "Adventure X Plus  Diesel 2.0L Turbo Automatic 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2112990
+      },
+      {
+       "name": "Accomplished X Petrol 1.5L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2141990
+      },
+      {
+       "name": "Adventure X Plus Dark Diesel 2.0L Turbo Automatic 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2167990
+      },
+      {
+       "name": "Accomplished X Dark Petrol 1.5L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2186990
+      },
+      {
+       "name": "Accomplished X Diesel 2.0L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2242990
+      },
+      {
+       "name": "Accomplished X Dark Diesel 2.0L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2297990
+      },
+      {
+       "name": "Accomplished X Petrol 1.5L Turbo Automatic 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2301990
+      },
+      {
+       "name": "Accomplished X Plus  Petrol 1.5L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2316990
+      },
+      {
+       "name": "Accomplished X Plus  Petrol 1.5L Turbo Manual 6 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2326990
+      },
+      {
+       "name": "Accomplished X Plus Dark Petrol 1.5L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2351990
+      },
+      {
+       "name": "Accomplished X Dark Petrol 1.5L Turbo Automatic 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2351990
+      },
+      {
+       "name": "Accomplished X Plus Dark Petrol 1.5L Turbo Manual 6 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2361990
+      },
+      {
+       "name": "Accomplished Ultra Petrol 1.5L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2376990
+      },
+      {
+       "name": "Accomplished Ultra Petrol 1.5L Turbo Manual 6 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2386990
+      },
+      {
+       "name": "Accomplished Ultra Petrol 1.5L Turbo Manual 7 STR Dark Edition",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2401990
+      },
+      {
+       "name": "Accomplished X Diesel 2.0L Turbo Automatic 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2407990
+      },
+      {
+       "name": "Accomplished Ultra Petrol 1.5L Turbo Manual 6 STR Dark Edition",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2411990
+      },
+      {
+       "name": "Accomplished Ultra Red Dark Petrol 1.5L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2411990
+      },
+      {
+       "name": "Accomplished Ultra Red Dark Petrol 1.5L Turbo Manual 6 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2422990
+      },
+      {
+       "name": "Accomplished X Plus  Diesel 2.0L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2422990
+      },
+      {
+       "name": "Accomplished X Plus Stealth Edition Petrol 1.5L Turbo Manual 7 STR",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 2425990
+      },
+      {
+       "name": "Accomplished X Plus  Diesel 2.0L Turbo Manual 6 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2432990
+      },
+      {
+       "name": "Accomplished X Plus Dark Diesel 2.0L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2457990
+      },
+      {
+       "name": "Accomplished X Plus  Petrol 1.5L Turbo Automatic 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2461990
+      },
+      {
+       "name": "Accomplished X Dark Diesel 2.0L Turbo Automatic 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2462990
+      },
+      {
+       "name": "Accomplished X Plus Dark Diesel 2.0L Turbo Manual 6 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2467990
+      },
+      {
+       "name": "Accomplished X Plus  Petrol 1.5L Turbo Automatic 6 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2471990
+      },
+      {
+       "name": "Accomplished Ultra Diesel 2.0L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2482990
+      },
+      {
+       "name": "Accomplished Ultra Diesel 2.0L Turbo Manual 6 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2492990
+      },
+      {
+       "name": "Accomplished X Plus Dark Petrol 1.5L Turbo Automatic 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2496990
+      },
+      {
+       "name": "Accomplished X Plus Dark Petrol 1.5L Turbo Automatic 6 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2506990
+      },
+      {
+       "name": "Accomplished Ultra Diesel 2.0L Turbo Manual 7 STR Dark Edition",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2507990
+      },
+      {
+       "name": "Accomplished Ultra Diesel 2.0L Turbo Manual 6 STR Dark Edition",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2517990
+      },
+      {
+       "name": "Accomplished Ultra Red Dark Diesel 2.0L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2517990
+      },
+      {
+       "name": "Accomplished Ultra Petrol 1.5L Turbo Automatic 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2521990
+      },
+      {
+       "name": "Accomplished Ultra Red Dark Diesel 2.0L Turbo Manual 6 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2527990
+      },
+      {
+       "name": "Accomplished Ultra Petrol 1.5L Turbo Automatic 6 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2531990
+      },
+      {
+       "name": "Accomplished X Plus Stealth Edition Diesel 2.0L Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2543990
+      },
+      {
+       "name": "Accomplished Ultra Petrol 1.5L Turbo Automatic 7 STR Dark Edition",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2544990
+      },
+      {
+       "name": "Accomplished Ultra Petrol 1.5L Turbo Automatic 6 STR Dark Edition",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2554990
+      },
+      {
+       "name": "Accomplished Ultra Red Dark Petrol 1.5L Turbo Automatic 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2556990
+      },
+      {
+       "name": "Accomplished X Plus  Diesel 2.0L Turbo Automatic 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2567990
+      },
+      {
+       "name": "Accomplished Ultra Red Dark Petrol 1.5L Turbo Automatic 6 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2567990
+      },
+      {
+       "name": "Accomplished X Plus  Diesel 2.0L Turbo Automatic 6 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2577990
+      },
+      {
+       "name": "Accomplished X Plus Stealth Edition Petrol 1.5L Turbo Automatic 7 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2582990
+      },
+      {
+       "name": "Accomplished X Plus Stealth Edition Petrol 1.5L Turbo Automatic 6 STR",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 2588890
+      },
+      {
+       "name": "Accomplished X Plus Dark Diesel 2.0L Turbo Automatic 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2602990
+      },
+      {
+       "name": "Accomplished X Plus Dark Diesel 2.0L Turbo Automatic 6 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2612990
+      },
+      {
+       "name": "Accomplished Ultra Diesel 2.0L Turbo Automatic 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2627990
+      },
+      {
+       "name": "Accomplished Ultra Diesel 2.0L Turbo Automatic 6 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2637990
+      },
+      {
+       "name": "Accomplished Ultra Diesel 2.0L Turbo Automatic 7 STR Dark Edition",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2652990
+      },
+      {
+       "name": "Accomplished Ultra Diesel 2.0L Turbo Automatic 6 STR Dark Edition",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2662990
+      },
+      {
+       "name": "Accomplished Ultra Red Dark Diesel 2.0L Turbo Automatic 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2662990
+      },
+      {
+       "name": "Accomplished Ultra Red Dark Diesel 2.0L Turbo Automatic 6 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2672990
+      },
+      {
+       "name": "Accomplished X Plus Stealth Edition Diesel 2.0L Turbo Automatic 7 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2688990
+      },
+      {
+       "name": "Accomplished X Plus Stealth Edition Diesel 2.0L Turbo Automatic 6 STR",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 2698990
+      }
+     ]
+    },
+    {
+     "name": "Tiago",
+     "key": "tiago",
+     "source": "https://www.carwale.com/tata-cars/tiago/",
+     "variants": [
+      {
+       "name": "Smart Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 479990
+      },
+      {
+       "name": "Pure Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 559990
+      },
+      {
+       "name": "Smart CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 589990
+      },
+      {
+       "name": "Pure Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 614990
+      },
+      {
+       "name": "Pure Plus Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 614990
+      },
+      {
+       "name": "Pure CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 660990
+      },
+      {
+       "name": "Pure Plus A Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 660990
+      },
+      {
+       "name": "Pure Plus Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 669990
+      },
+      {
+       "name": "Creative Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 710990
+      },
+      {
+       "name": "Pure CNG Automatic",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 715990
+      },
+      {
+       "name": "Pure Plus A Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 715990
+      },
+      {
+       "name": "Pure Plus CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 715990
+      },
+      {
+       "name": "Creative Plus Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 740990
+      },
+      {
+       "name": "Pure Plus A CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 761990
+      },
+      {
+       "name": "Creative Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 765990
+      },
+      {
+       "name": "Pure Plus CNG Automatic",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 770990
+      },
+      {
+       "name": "Creative Plus Petrol Automatic",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 795990
+      },
+      {
+       "name": "Creative CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 811990
+      },
+      {
+       "name": "Pure Plus A CNG Automatic",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 816990
+      },
+      {
+       "name": "Creative CNG Automatic",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 866990
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Toyota",
+   "models": [
+    {
+     "name": "Fortuner",
+     "key": "fortuner",
+     "source": "https://www.carwale.com/toyota-cars/fortuner/",
+     "variants": [
+      {
+       "name": "4x2 2WD Petrol 2.7L Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 3511000
+      },
+      {
+       "name": "4x2 2WD Petrol 2.7L Automatic (TC)  Platinum White Pearl",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 3531000
+      },
+      {
+       "name": "4x2 2WD Diesel 2.8L Turbo 6 Speed Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 3575000
+      },
+      {
+       "name": "4x2 2WD Diesel 2.8L Turbo 6 Speed Manual Platinum White Pearl",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 3595000
+      },
+      {
+       "name": "Leader Edition 2WD Diesel 2.8L Turbo 6 Speed Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 3651000
+      },
+      {
+       "name": "4x2 2WD Diesel 2.8L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 3799000
+      },
+      {
+       "name": "4x2 2WD Diesel 2.8L Turbo Automatic (TC) Platinum White Pearl",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 3819000
+      },
+      {
+       "name": "Leader Edition 2WD Diesel 2.8L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 3872000
+      },
+      {
+       "name": "4x4 4WD Diesel 2.8L Turbo 6 Speed Manual",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 3974000
+      },
+      {
+       "name": "4x4 4WD Diesel 2.8L Turbo 6 Speed Manual  Platinum White Pearl",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 3994000
+      },
+      {
+       "name": "4x4 4WD Mild Hybrid (Electric + Diesel) 2.8L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 4355000
+      },
+      {
+       "name": "4x4 4WD Mild Hybrid (Electric + Diesel) 2.8L Turbo Automatic (TC)  Platinum White Pearl",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 4375000
+      },
+      {
+       "name": "GR-S 4WD Diesel 2.8L Turbo Automatic (TC)",
+       "fuel": "diesel",
+       "trans": "automatic",
+       "price": 5097000
+      }
+     ]
+    },
+    {
+     "name": "Glanza",
+     "key": "glanza",
+     "source": "https://www.carwale.com/toyota-cars/glanza/",
+     "variants": [
+      {
+       "name": "E Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 699000
+      },
+      {
+       "name": "S Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 771000
+      },
+      {
+       "name": "S Petrol Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 831000
+      },
+      {
+       "name": "G Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 873000
+      },
+      {
+       "name": "S CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 876000
+      },
+      {
+       "name": "S CNG Automatic (AMT)",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 931000
+      },
+      {
+       "name": "G Petrol Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 933000
+      },
+      {
+       "name": "G CNG Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 968000
+      },
+      {
+       "name": "V Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 999000
+      },
+      {
+       "name": "G CNG Automatic (AMT)",
+       "fuel": "cng",
+       "trans": "automatic",
+       "price": 1023000
+      },
+      {
+       "name": "V (O) Petrol Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1049000
+      },
+      {
+       "name": "V Petrol Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1059000
+      },
+      {
+       "name": "V (O) Petrol Automatic (AMT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1098000
+      }
+     ]
+    },
+    {
+     "name": "Innova Crysta",
+     "key": "innova crysta",
+     "source": "https://www.carwale.com/toyota-cars/innova-crysta/",
+     "variants": [
+      {
+       "name": "GX Diesel Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1995000
+      },
+      {
+       "name": "GX Diesel Turbo Manual 8 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 1999000
+      },
+      {
+       "name": "GX Diesel Turbo Manual 7 STR Platinum White Pearl",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2009000
+      },
+      {
+       "name": "GX Diesel Turbo Manual 8 STR Platinum White Pearl",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2013000
+      },
+      {
+       "name": "GX Plus Diesel Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2141000
+      },
+      {
+       "name": "GX Plus Diesel Turbo Manual 8 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2147000
+      },
+      {
+       "name": "GX Plus Diesel Turbo Manual 7 STR Platinum White Pearl",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2155000
+      },
+      {
+       "name": "GX Plus Diesel Turbo Manual 8 STR Platinum White Pearl",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2161000
+      },
+      {
+       "name": "VX Diesel Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2524000
+      },
+      {
+       "name": "VX Diesel Turbo Manual 8 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2529000
+      },
+      {
+       "name": "VX Diesel Turbo Manual 7 STR Platinum White Pearl",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2538000
+      },
+      {
+       "name": "VX Diesel Turbo Manual 8 STR Platinum White Pearl",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2543000
+      },
+      {
+       "name": "ZX Diesel Turbo Manual 7 STR",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2696000
+      },
+      {
+       "name": "ZX Diesel Turbo Manual 7 STR Platinum White Pearl",
+       "fuel": "diesel",
+       "trans": "manual",
+       "price": 2710000
+      }
+     ]
+    },
+    {
+     "name": "Urban Cruiser Hyryder",
+     "key": "urban cruiser hyryder",
+     "source": "https://www.carwale.com/toyota-cars/urban-cruiser-hyryder/",
+     "variants": [
+      {
+       "name": "S 2WD Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1282000
+      },
+      {
+       "name": "S 2WD CNG 1.5L Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1371000
+      },
+      {
+       "name": "S 2WD Petrol 1.5L Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1417000
+      },
+      {
+       "name": "G (O) 2WD Petrol 1.5L Manual Aero Black Edition",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1487000
+      },
+      {
+       "name": "G (O) 2WD Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1487000
+      },
+      {
+       "name": "G 2WD CNG 1.5L Manual",
+       "fuel": "cng",
+       "trans": "manual",
+       "price": 1572000
+      },
+      {
+       "name": "G (O) 2WD Petrol 1.5L Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1618000
+      },
+      {
+       "name": "G (O) 2WD Petrol 1.5L Automatic (TC) Aero Black Edition",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1618000
+      },
+      {
+       "name": "V 2WD Petrol 1.5L Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1642000
+      },
+      {
+       "name": "V 2WD Petrol 1.5L Manual Aero Black Edition",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1642000
+      },
+      {
+       "name": "V 2WD Petrol 1.5L Manual Dual Tone",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1662000
+      },
+      {
+       "name": "S 2WD Hybrid (Electric + Petrol) 1.5L Automatic (e-CVT)",
+       "fuel": "hybrid",
+       "trans": "automatic",
+       "price": 1718000
+      },
+      {
+       "name": "V 2WD Petrol 1.5L Automatic (TC) Aero Black Edition",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1767000
+      },
+      {
+       "name": "V 2WD Petrol 1.5L Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1767000
+      },
+      {
+       "name": "V 2WD Petrol 1.5L Automatic (TC) Dual Tone",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1787000
+      },
+      {
+       "name": "G (O) 2WD Hybrid (Electric + Petrol) 1.5L Automatic (e-CVT)",
+       "fuel": "hybrid",
+       "trans": "automatic",
+       "price": 1924000
+      },
+      {
+       "name": "G (O) 2WD Hybrid (Electric + Petrol) 1.5L Automatic (e-CVT) Aero Black Edition",
+       "fuel": "hybrid",
+       "trans": "automatic",
+       "price": 1924000
+      },
+      {
+       "name": "G (O) 2WD Hybrid (Electric + Petrol) 1.5L Automatic (e-CVT) Dual Tone",
+       "fuel": "hybrid",
+       "trans": "automatic",
+       "price": 1944000
+      },
+      {
+       "name": "V 2WD Hybrid (Electric + Petrol) 1.5L Automatic (e-CVT)",
+       "fuel": "hybrid",
+       "trans": "automatic",
+       "price": 1999000
+      },
+      {
+       "name": "V 2WD Hybrid (Electric + Petrol) 1.5L Automatic (e-CVT) Aero Black Edition",
+       "fuel": "hybrid",
+       "trans": "automatic",
+       "price": 1999000
+      },
+      {
+       "name": "V 2WD Hybrid (Electric + Petrol) 1.5L Automatic (e-CVT) Dual Tone",
+       "fuel": "hybrid",
+       "trans": "automatic",
+       "price": 2019000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Volkswagen",
+   "models": [
+    {
+     "name": "Taigun",
+     "key": "taigun",
+     "source": "https://www.carwale.com/volkswagen-cars/taigun/",
+     "variants": [
+      {
+       "name": "Comfortline Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1099900
+      },
+      {
+       "name": "Highline Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1299900
+      },
+      {
+       "name": "Highline Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1409900
+      },
+      {
+       "name": "Highline Plus Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1441900
+      },
+      {
+       "name": "GT Line Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1471900
+      },
+      {
+       "name": "Highline Plus Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1556900
+      },
+      {
+       "name": "GT Line Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1586900
+      },
+      {
+       "name": "Topline Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1621900
+      },
+      {
+       "name": "Topline Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1737900
+      },
+      {
+       "name": "GT Plus Chrome Petrol 1.5L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1916900
+      },
+      {
+       "name": "GT Plus Sport Petrol 1.5L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1946900
+      }
+     ]
+    },
+    {
+     "name": "Virtus",
+     "key": "virtus",
+     "source": "https://www.carwale.com/volkswagen-cars/virtus/",
+     "variants": [
+      {
+       "name": "Comfortline Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1070900
+      },
+      {
+       "name": "Highline Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1350900
+      },
+      {
+       "name": "Highline Plus Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1390900
+      },
+      {
+       "name": "GT Line Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1434900
+      },
+      {
+       "name": "Highline Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1470900
+      },
+      {
+       "name": "Highline Plus Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1499900
+      },
+      {
+       "name": "Topline Petrol 1.0L Turbo Manual",
+       "fuel": "petrol",
+       "trans": "manual",
+       "price": 1515900
+      },
+      {
+       "name": "GT Line Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1524900
+      },
+      {
+       "name": "Topline Petrol 1.0L Turbo Automatic (TC)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1634900
+      },
+      {
+       "name": "GT Plus Petrol 1.5L Turbo Automatic (DCT) Chrome",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1884900
+      },
+      {
+       "name": "GT Plus Petrol 1.5L Turbo Automatic (DCT) Sport",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1919900
+      },
+      {
+       "name": "Anniversary Edition Petrol 1.5L Turbo Automatic (DCT)",
+       "fuel": "petrol",
+       "trans": "automatic",
+       "price": 1919900
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

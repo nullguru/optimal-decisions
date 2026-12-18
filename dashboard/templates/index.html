@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="/static/css/style.css?v={{ v }}" />
   <!-- Bundled locally so the app works offline and without a CDN -->
   <script src="/static/vendor/chart.umd.min.js?v={{ v }}"></script>
+  <script>window.SERVER_STORE = {{ 'true' if server_store else 'false' }};</script>
   <script>
     // Apply the saved theme before first paint (no flash of the wrong theme).
     (function () {
@@ -90,9 +91,29 @@
           <h1 class="panel-title" id="device-title"></h1>
           <div class="panel-subtitle" id="device-subtitle"></div>
         </div>
+        <div class="panel-actions">
+        <button class="btn-share" id="share-btn" title="Share this result" aria-label="Share this result">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+          <span>Share</span>
+        </button>
         <button class="icon-btn" id="delete-btn" title="Delete this device" aria-label="Delete device">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M10 11v6M14 11v6"/></svg>
         </button>
+        </div>
+      </div>
+
+      <div id="shared-banner" class="shared-banner" style="display:none">
+        <span>Someone shared this with you. Change anything below to see your own numbers.</span>
+        <button type="button" class="btn-primary small" onclick="saveShared()">Save to my list</button>
+      </div>
+
+      <div id="share-sheet" class="share-sheet" style="display:none" role="dialog" aria-label="Share this result">
+        <div class="share-head"><strong>Share this result</strong>
+          <button type="button" class="icon-btn" onclick="closeShareSheet()" aria-label="Close">✕</button></div>
+        <p class="share-note">The link holds the car's details and your plan, nothing else. Whoever opens it sees the same answer and can change it.</p>
+        <div class="share-row"><input id="share-url" readonly onclick="this.select()" aria-label="Link" />
+          <button type="button" class="btn-secondary" id="share-copy" onclick="copyShareLink()">Copy link</button></div>
+        <a id="share-wa" class="btn-wa" target="_blank" rel="noopener">Share on WhatsApp</a>
       </div>
 
       <div id="results-section">

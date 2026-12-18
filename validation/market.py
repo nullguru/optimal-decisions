@@ -17,6 +17,7 @@ same convention the app's planner uses.
 Run:
     .venv/bin/python -m validation.market fetch  <raw_dir>
     .venv/bin/python -m validation.market build  <raw_dir> [--out PATH]
+    .venv/bin/python -m validation.market catalog <raw_dir>   # car picker: devices/car/catalog.json
 """
 
 import glob
@@ -170,6 +171,21 @@ def trim_tokens(name: str) -> set:
 
 # ── new-car prices (CarWale) ──────────────────────────────────────────────────
 
+def variant_fuel(name: str) -> str:
+    """Fuel from a CarWale variant name. Mild hybrids ("Smart Hybrid", "Mild Hybrid")
+    run on their engine's fuel; "Hybrid (Electric + Petrol)" / e:HEV is a strong hybrid."""
+    low = name.lower()
+    if "mild hybrid" in low or "smart hybrid" in low:
+        return "diesel" if "diesel" in low else "petrol"
+    if "hybrid" in low or "e:hev" in low:
+        return "hybrid"
+    if "electric" in low or "kwh" in low:
+        return "ev"
+    if "cng" in low:
+        return "cng"
+    return "diesel" if "diesel" in low else "petrol"
+
+
 def parse_carwale(html: str) -> list:
     """Every variant on sale today: name, fuel, gearbox, ex-showroom price."""
     dec = json.JSONDecoder()
@@ -189,10 +205,7 @@ def parse_carwale(html: str) -> list:
             continue
         name = v["versionName"]
         low = name.lower()
-        fuel = ("ev" if ("electric" in low or "kwh" in low) else
-                "cng" if "cng" in low else
-                "hybrid" if "hybrid" in low else
-                "diesel" if "diesel" in low else "petrol")
+        fuel = variant_fuel(name)
         trans = "automatic" if "automatic" in low else "manual"
         out.append({"name": name, "fuel": fuel, "trans": trans, "price": int(price)})
     return out
@@ -221,6 +234,44 @@ def match_variant(variant: str, fuel: str, trans: str, versions: list):
     # No shared trim word: use the middle of the range for that fuel/gearbox.
     prices = sorted(v["price"] for v in same)
     return int(median(prices)), "median of %d variants" % len(prices), "median_" + quality
+
+
+# ── car picker catalogue ──────────────────────────────────────────────────────
+
+CATALOG_OUT = os.path.join(os.path.dirname(_DIR), "devices", "car", "catalog.json")
+BRAND_NAMES = {"maruti": "Maruti Suzuki", "mg": "MG", "volkswagen": "Volkswagen"}
+MODEL_NAMES = {"xuv700": "XUV700", "xuv 3xo": "XUV 3XO", "i20": "i20", "wagon r": "Wagon R",
+               "grand i10 nios": "Grand i10 Nios", "alto k10": "Alto K10", "scorpio n": "Scorpio N",
+               "urban cruiser hyryder": "Urban Cruiser Hyryder", "innova crysta": "Innova Crysta"}
+
+
+def catalog(raw_dir: str, as_of: str = None) -> dict:
+    """Brand -> model -> variants on sale today (fuel, gearbox, ex-showroom price) for the car picker.
+    The model key is the name the resale model knows, so its per-model calibration applies."""
+    brands = {}
+    for (brand, model), page in sorted(CARWALE.items()):
+        f = os.path.join(raw_dir, "cw", page.replace("/", "__") + ".html")
+        if not os.path.exists(f):
+            continue
+        versions = parse_carwale(open(f, encoding="utf-8", errors="ignore").read())
+        if not versions:
+            continue
+        seen, variants = set(), []
+        for v in sorted(versions, key=lambda v: v["price"]):
+            if v["name"] in seen:
+                continue
+            seen.add(v["name"])
+            variants.append({"name": v["name"], "fuel": v["fuel"], "trans": v["trans"], "price": v["price"]})
+        b = brands.setdefault(brand, {"name": BRAND_NAMES.get(brand, brand.title()), "models": []})
+        b["models"].append({"name": MODEL_NAMES.get(model, model.title()), "key": model,
+                            "source": "https://www.carwale.com/%s-cars/%s/" % tuple(page.split("/")),
+                            "variants": variants})
+    return {
+        "as_of": as_of or date.today().isoformat(),
+        "description": "Cars on sale in India today with every variant's ex-showroom price (Delhi), "
+                       "from CarWale. Used by the car picker to fill in the new price, fuel and gearbox.",
+        "brands": [brands[k] for k in sorted(brands, key=lambda k: brands[k]["name"])],
+    }
 
 
 # ── used listings ─────────────────────────────────────────────────────────────
@@ -395,12 +446,18 @@ def build(raw_dir: str, as_of: str = None) -> dict:
 
 
 def main(argv):
-    if len(argv) < 2 or argv[0] not in ("fetch", "build"):
+    if len(argv) < 2 or argv[0] not in ("fetch", "build", "catalog") or argv[1].startswith("-"):
         print(__doc__)
         return 2
     cmd, raw_dir = argv[0], argv[1]
     if cmd == "fetch":
         fetch(raw_dir)
+        return 0
+    if cmd == "catalog":
+        data = catalog(raw_dir)
+        with open(CATALOG_OUT, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=1, ensure_ascii=False)
+        print("wrote %d models to %s" % (sum(len(b["models"]) for b in data["brands"]), CATALOG_OUT))
         return 0
     out = DEFAULT_OUT
     if "--out" in argv:

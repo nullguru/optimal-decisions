@@ -92,10 +92,22 @@ def _asset_version() -> str:
 
 ASSET_VERSION = _asset_version()
 
+# Public mode (a website with many visitors): the shared JSON store is switched off, so
+# nobody can read or change anyone else's devices. Each browser keeps its own devices
+# (localStorage) and only sends inputs to the stateless calculators. Local use and the
+# CLI keep the store. PUBLIC_MODE=1 python dashboard/app.py
+PUBLIC_MODE = os.environ.get("PUBLIC_MODE") == "1"
+
+
+@app.before_request
+def _guard_store():
+    if PUBLIC_MODE and request.path.startswith("/api/devices"):
+        return jsonify({"error": "Not available on the public site."}), 404
+
 
 @app.route("/")
 def index():
-    return render_template("index.html", v=ASSET_VERSION)
+    return render_template("index.html", v=ASSET_VERSION, server_store=not PUBLIC_MODE)
 
 
 @app.route("/manifest.webmanifest")
@@ -237,6 +249,29 @@ def api_fuel_price():
     return jsonify({"fuel_type": fuel_type, "city": city, "price": price})
 
 
+# ── API: Car picker catalogue ─────────────────────────────────────────────────
+
+_CATALOG = {}
+
+
+@app.route("/api/catalog")
+def api_catalog():
+    """Brands, models and variants on sale today with ex-showroom prices (the car picker)."""
+    if "body" not in _CATALOG:
+        import json
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            "devices", "car", "catalog.json")
+        try:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except OSError:
+            data = {"as_of": None, "brands": []}
+        _CATALOG["body"] = json.dumps(data, separators=(",", ":"), ensure_ascii=False)
+    resp = Response(_CATALOG["body"], mimetype="application/json")
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
 # ── API: Car — On-road price & Variant ranking ────────────────────────────────
 
 @app.route("/api/car/onroad-price", methods=["POST"])
@@ -350,6 +385,8 @@ def _replacement_from(data: dict):
     rep = data.get("replacement")
     rep_id = data.get("replacement_id")
     if rep_id:
+        if PUBLIC_MODE:
+            raise ValueError("Send the replacement's details, not an id.")
         record = get_device(rep_id)
         if record is None:
             raise ValueError("Replacement device not found")
@@ -368,11 +405,17 @@ def api_device_tco():
     Request body:
       { "device_type": "car" | "phone" | ..., "holding_years": 5, ...device fields... }
     """
-    data = request.json
+    data = request.get_json(silent=True) or {}
     device_type = data.get("device_type", "car")
-    holding_years = int(data.get("holding_years", 5))
 
     try:
+        holding_years = _int_in(data, "holding_years", 5, 1, 30)
+        if data.get("validate"):
+            fields = {k: v for k, v in data.items() if k not in ("device_type", "brand", "model")}
+            error = _validate_device(device_type, str(data.get("brand", "")).strip(),
+                                     str(data.get("model", "")).strip(), fields)
+            if error:
+                raise ValueError(error)
         device = _build_device_profile(device_type, data)
         replacement = _replacement_from(data)
     except (ValueError, KeyError, TypeError) as e:

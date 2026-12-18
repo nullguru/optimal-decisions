@@ -16,7 +16,7 @@ This tool calculates the Total Cost of Ownership (TCO) for physical devices (cur
 | **CLI** (`cli.py`) | Agentic scripts, CI, headless environments | No |
 | **HTTP API** (`dashboard/app.py`) | Browser UI, REST clients | Yes — run `python dashboard/app.py` first |
 
-The CLI and HTTP API share the same storage (`data/devices.json`) and model layer. Both interfaces are always in sync.
+The CLI and HTTP API share the same storage (`data/devices.json`) and model layer. Both interfaces are always in sync. (Exception: with `PUBLIC_MODE=1` the HTTP store endpoints `/api/devices*` return 404; the browser UI keeps each visitor's devices in their own browser and uses only the stateless endpoints.)
 
 ---
 
@@ -203,11 +203,14 @@ Start the server first:
 | `POST` | `/api/devices/<id>/analyse` | Run TCO analysis (+ `decision` for owned devices) |
 | `POST` | `/api/device/tco` | One-shot analysis from a body (no storage) |
 | `POST` | `/api/device/compare` | Keep-or-switch between two devices |
+| `GET` | `/api/catalog` | Car picker: brands → models → variants with today's ex-showroom price, fuel, gearbox |
 | `GET` | `/api/device/types` | Field schema for the add form |
 | `GET` | `/api/assumptions` | Adjustable assumptions (slider specs, good/bad spreads), backtest calibration summary, value tiers |
 | `POST` | `/api/plan/range` | Good / likely / bad numbers for one car (body: device fields + `assumptions`, `holding_years`) |
 | `POST` | `/api/plan/budget` | "How much car can I afford?" sweep (body: `monthly_budget`, `years`, `monthly_km`, `fuel`, `city`, `tier`, `assumptions`) |
 | `GET` | `/api/backtest` | Held-out backtest points (asking price vs. estimate) + accuracy summary |
+
+`POST /api/device/tco` takes `"validate": true` to run the same input checks as `POST /api/devices` (400 on bad input), and a replacement inline as `"replacement": {...fields}` (`replacement_id` only works with the local store).
 
 `POST /api/device/tco` and `/api/devices/<id>/analyse` accept an optional `assumptions` object
 (`resale`, `sell_discount`, `maintenance`, `insurance`, `fuel_inflation`, `discount_rate`; out-of-range

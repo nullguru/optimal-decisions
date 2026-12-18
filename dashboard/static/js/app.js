@@ -68,6 +68,67 @@ async function api(path, body, method) {
   return data;
 }
 
+// ── This visitor's devices ─────────────────────────────────────────
+// Devices live in this browser (localStorage), so every visitor has their own list
+// and nobody sees anyone else's cars. The server only calculates; it stores nothing.
+// Records keep the server store's shape: {id, device_type, brand, model, added_at, fields, analysis_cache}.
+const Devices = {
+  KEY: "od.devices.v1",
+  _mem: null,                                     // fallback when storage is blocked (private mode)
+  all() {
+    if (this._mem) return this._mem;
+    try { return JSON.parse(localStorage.getItem(this.KEY) || "[]"); } catch (e) { return []; }
+  },
+  _save(list) {
+    try { localStorage.setItem(this.KEY, JSON.stringify(list)); this._mem = null; }
+    catch (e) { this._mem = list; }
+  },
+  get(id) { return this.all().find(d => d.id === id) || null; },
+  add(device_type, brand, model, fields) {
+    const id = (crypto.randomUUID ? crypto.randomUUID()
+      : Date.now().toString(36) + Math.random().toString(36).slice(2));
+    const rec = { id, device_type, brand, model, added_at: new Date().toISOString(), fields, analysis_cache: null };
+    this._save(this.all().concat([rec]));
+    return rec;
+  },
+  update(id, fields) {
+    const list = this.all(); const rec = list.find(d => d.id === id);
+    if (!rec) return null;
+    rec.fields = Object.assign({}, rec.fields, fields);
+    this._save(list); return rec;
+  },
+  saveAnalysis(id, holding_years, result) {
+    const list = this.all(); const rec = list.find(d => d.id === id);
+    if (!rec) return null;
+    rec.analysis_cache = { run_at: new Date().toISOString(), holding_years, result };
+    this._save(list); return rec;
+  },
+  remove(id) { this._save(this.all().filter(d => d.id !== id)); },
+};
+
+// Calculation payload for a stored device; a saved replacement goes inline (the server stores nothing).
+function devicePayload(rec, extra) {
+  const p = Object.assign({}, rec.fields, { device_type: rec.device_type, brand: rec.brand, model: rec.model }, extra || {});
+  return withReplacement(p);
+}
+function withReplacement(p) {
+  const out = Object.assign({}, p);
+  const rid = out.replacement_id; delete out.replacement_id;
+  const r = rid ? Devices.get(rid) : null;
+  if (r) out.replacement = Object.assign({}, r.fields, { device_type: r.device_type, brand: r.brand, model: r.model });
+  return out;
+}
+
+// One-time move of devices saved on a local server (CLI / older versions) into this browser.
+async function importServerDevices() {
+  if (!window.SERVER_STORE || Devices.all().length || localStorage.getItem("od.imported")) return;
+  try {
+    const list = (await api("/api/devices")).devices || [];
+    if (list.length) Devices._save(list);
+    localStorage.setItem("od.imported", "1");
+  } catch (e) { /* no server store: nothing to import */ }
+}
+
 async function referenceData() {
   if (!_referenceData) _referenceData = await api("/api/reference");
   return _referenceData;
@@ -108,6 +169,7 @@ function showPanel(id, nav) {
   document.getElementById("main").scrollTop = 0;
   window.scrollTo(0, 0);
   if (id !== "device-panel") document.body.classList.remove("has-unsaved");
+  const sheet = document.getElementById("share-sheet"); if (sheet) sheet.style.display = "none";
   // Phone title bar: back arrow + screen title on every screen but Home.
   const sub = id !== "home-panel" && id !== "empty-state";
   document.getElementById("topbar").classList.toggle("sub", sub);
@@ -142,13 +204,14 @@ function viewHash(state) {
   if (state.view === "compare") return "#compare";
   if (state.view === "scrap") return "#ban-check";
   if (state.view === "plan") return "#plan";
+  if (state.view === "shared") return `#${state.type || "car"}?${state.q}`;
   return location.pathname;
 }
 
 function pushView(state) {
   if (_restoring) return;
   const cur = history.state;
-  if (cur && cur.view === state.view && cur.id === state.id) return;
+  if (cur && cur.view === state.view && cur.id === state.id && cur.q === state.q) return;
   if (!cur) { history.replaceState(state, "", viewHash(state)); return; }
   history.pushState(state, "", viewHash(state));
   _navDepth++;
@@ -158,6 +221,7 @@ async function routeTo(state) {
   _restoring = true;
   try {
     if (state.view === "device" && state.id) await selectDevice(state.id);
+    else if (state.view === "shared") await openShared(state);
     else if (state.view === "compare") await openCompare();
     else if (state.view === "scrap") await openScrappage();
     else if (state.view === "plan") await openPlan();
@@ -184,6 +248,8 @@ function stateFromUrl() {
   if (h === "compare") return { view: "compare" };
   if (h === "ban-check") return { view: "scrap" };
   if (h === "plan") return { view: "plan" };
+  const m = h.match(/^(car|phone)\?(.+)$/);
+  if (m) return { view: "shared", type: m[1], q: m[2] };
   const q = new URLSearchParams(location.search);
   if (q.get("view") === "compare") return { view: "compare" };
   return { view: "home" };
@@ -210,6 +276,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const start = stateFromUrl();
   const wantsAdd = new URLSearchParams(location.search).get("action") === "add";  // home-screen shortcut
   history.replaceState(start, "", viewHash(start));
+  await importServerDevices();
   await routeTo(start);
   if (wantsAdd) openAddModal();
   // Installable app: cache the app files so it opens offline.
@@ -220,7 +287,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 // ── Sidebar ────────────────────────────────────────────────────────
 async function loadDevices() {
-  _allDevices = (await api("/api/devices")).devices || [];
+  _allDevices = Devices.all();
   renderSidebar(_allDevices);
   return _allDevices;
 }
@@ -279,6 +346,7 @@ let _homeSel = [];
 
 async function goHome() {
   pushView({ view: "home" });
+  restoreOwnAssumptions();
   _activeDeviceId = null;
   _activeDevice = null;
   destroyCharts();
@@ -406,9 +474,33 @@ async function renderHome() {
 
 // ── Device detail ──────────────────────────────────────────────────
 async function selectDevice(id) {
+  const device = Devices.get(id);
+  if (!device) return goHome();
   pushView({ view: "device", id });
-  let device;
-  try { device = await api(`/api/devices/${id}`); } catch (e) { return goHome(); }
+  await showDevice(device);
+}
+
+// A shared link (#car?b=…&m=…): the same page, worked out from the link, saved nowhere until you save it.
+async function openShared(state) {
+  const rec = recordFromShare(state.type || "car", state.q);
+  if (!rec) return goHome();
+  pushView(state);
+  // Use the sender's assumptions while viewing their link, without touching this visitor's own.
+  if (rec.fields.assumptions) {
+    if (!_assumeOwn) _assumeOwn = _assume;
+    _assume = Object.assign({}, rec.fields.assumptions);
+  }
+  await showDevice(rec);
+}
+
+let _assumeOwn = null;
+function restoreOwnAssumptions() {
+  if (_assumeOwn) { _assume = _assumeOwn; _assumeOwn = null; }
+}
+
+async function showDevice(device) {
+  if (!device.shared) restoreOwnAssumptions();
+  const id = device.id;
   _activeDeviceId = id;
   _activeDevice = device;
   _lastResult = null;
@@ -428,6 +520,9 @@ async function selectDevice(id) {
     device.device_type === "car" && f.city ? cap(String(f.city)) : "",
   ].filter(Boolean).join(" · ");
   document.getElementById("delete-btn").onclick = () => deleteDevice(id);
+  document.getElementById("delete-btn").style.display = device.shared ? "none" : "";
+  document.getElementById("share-btn").onclick = shareDevice;
+  document.getElementById("shared-banner").style.display = device.shared ? "" : "none";
   document.getElementById("headline-card").innerHTML = `<div class="skeleton">Working it out…</div>`;
 
   await setupLiveControls(device);
@@ -492,6 +587,86 @@ async function setupLiveControls(device) {
   markDirty(!device.analysis_cache);
 }
 
+// ── Shareable links ────────────────────────────────────────────────
+// Everything needed to redo the sum goes in the link (after the #, so it never reaches the server).
+// No name, no account: just the car's details and the plan.
+const SHARE_KEYS = {
+  brand: "b", model: "m", variant: "v", current_age_years: "a", purchase_price: "p",
+  original_ex_showroom: "o", fuel_type: "f", transmission: "t", city: "c", current_km: "k",
+  monthly_km: "mk", num_owners: "n", holding_years: "h", mileage_kmpl: "ml", state: "st",
+  monthly_plan: "mp", accessories_per_year: "ac", storage_gb: "gb",
+};
+const SHARE_NUM = new Set(["current_age_years", "purchase_price", "original_ex_showroom", "current_km",
+  "monthly_km", "num_owners", "holding_years", "mileage_kmpl", "monthly_plan", "accessories_per_year", "storage_gb"]);
+
+function shareQuery(payload) {
+  const q = new URLSearchParams();
+  for (const [k, short] of Object.entries(SHARE_KEYS)) {
+    const v = payload[k];
+    if (v === undefined || v === null || v === "" || (SHARE_NUM.has(k) && !(Number(v) > 0) && k !== "current_age_years")) continue;
+    q.set(short, String(v));
+  }
+  const a = payload.assumptions;
+  if (a && Object.keys(a).length) q.set("x", JSON.stringify(a));
+  return q.toString();
+}
+
+function recordFromShare(type, query) {
+  const q = new URLSearchParams(query);
+  const fields = {};
+  for (const [k, short] of Object.entries(SHARE_KEYS)) {
+    const v = q.get(short);
+    if (v === null || v === "") continue;
+    fields[k] = SHARE_NUM.has(k) ? parseFloat(v) : v.slice(0, 80);
+  }
+  if (!fields.brand || !fields.model || !(fields.purchase_price > 0)) return null;
+  const brand = fields.brand, model = fields.model;
+  delete fields.brand; delete fields.model;
+  if (q.get("x")) {
+    try { const a = JSON.parse(q.get("x")); if (a && typeof a === "object") fields.assumptions = a; } catch (e) {}
+  }
+  return { id: "shared", shared: true, device_type: type === "phone" ? "phone" : "car", brand, model,
+           added_at: null, fields, analysis_cache: null };
+}
+
+function shareText(dev) {
+  const v = verdictSummary(_lastResult);
+  const age = parseFloat((dev.fields || {}).current_age_years || 0);
+  const what = age > 0 ? `my ${dev.device_type === "car" ? THIS_YEAR - Math.round(age) + " " : ""}${deviceName(dev)}`
+                       : `a new ${deviceName(dev)}`;
+  return `${age > 0 ? "Keep or sell" : "Worth buying"} ${what}? ${v ? v.long + ". " : ""}See how it's worked out:`;
+}
+
+async function shareDevice() {
+  const d = _activeDevice;
+  if (!d) return;
+  const payload = currentControlPayload();
+  if (_assume && Object.keys(_assume).length && d.device_type === "car") payload.assumptions = _assume;
+  else delete payload.assumptions;
+  const url = `${location.origin}${location.pathname}#${d.device_type}?${shareQuery(payload)}`;
+  const text = shareText(d);
+  if (navigator.share && isMobile()) {
+    try { await navigator.share({ title: deviceName(d), text, url }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  openShareSheet(url, text);
+}
+
+function openShareSheet(url, text) {
+  const box = document.getElementById("share-sheet");
+  box.querySelector("#share-url").value = url;
+  box.querySelector("#share-wa").href = "https://wa.me/?text=" + encodeURIComponent(`${text} ${url}`);
+  box.querySelector("#share-copy").textContent = "Copy link";
+  box.style.display = "";
+}
+function closeShareSheet() { document.getElementById("share-sheet").style.display = "none"; }
+async function copyShareLink() {
+  const inp = document.getElementById("share-url");
+  try { await navigator.clipboard.writeText(inp.value); }
+  catch (e) { inp.select(); document.execCommand && document.execCommand("copy"); }
+  document.getElementById("share-copy").textContent = "Copied ✓";
+}
+
 function toggleControls() {
   const card = document.getElementById("device-controls");
   const collapsed = card.classList.toggle("collapsed");
@@ -514,7 +689,7 @@ function markDirty(dirty) {
   document.body.classList.toggle("has-unsaved", dirty && !!_activeDevice && !!_activeDevice.analysis_cache);
   const btn = document.getElementById("analyse-btn");
   btn.disabled = !dirty;
-  btn.textContent = dirty ? "Save changes" : "Saved ✓";
+  btn.textContent = _activeDevice && _activeDevice.shared ? "Save to my list" : dirty ? "Save changes" : "Saved ✓";
   document.getElementById("unsaved-note").textContent = dirty
     ? (_activeDevice && _activeDevice.analysis_cache ? "You have unsaved changes." : "Save to show this advice on your dashboard.")
     : "";
@@ -557,7 +732,7 @@ async function liveUpdate() {
   const banner = document.getElementById("error-banner");
   try {
     const [result, resale] = await Promise.all([
-      api("/api/device/tco", payload),
+      api("/api/device/tco", withReplacement(payload)),
       _activeDevice.device_type === "car" ? api("/api/resale", payload) : Promise.resolve(null),
     ]);
     if (seq !== _liveSeq) return;  // a newer update superseded this one
@@ -578,15 +753,16 @@ async function liveUpdate() {
 
 async function saveLive() {
   if (!_activeDevice) return;
+  if (_activeDevice.shared) return saveShared();
   const btn = document.getElementById("analyse-btn");
   btn.textContent = "Saving…"; btn.disabled = true;
   try {
     const payload = currentControlPayload();
-    await api(`/api/devices/${_activeDevice.id}`, payload, "PATCH");
-    const result = await api(`/api/devices/${_activeDevice.id}/analyse`, {
-      holding_years: payload.holding_years, replacement_id: payload.replacement_id,
-      assumptions: payload.assumptions,
-    });
+    const result = await api("/api/device/tco", withReplacement(Object.assign({}, payload, { with_range: false })));
+    const fields = {};
+    for (const k of Object.keys(payload)) if (!["device_type", "brand", "model", "id", "with_range"].includes(k)) fields[k] = payload[k];
+    Devices.update(_activeDevice.id, fields);
+    Devices.saveAnalysis(_activeDevice.id, payload.holding_years, result);
     _activeDevice.fields = Object.assign({}, _activeDevice.fields, payload);
     _activeDevice.analysis_cache = { holding_years: payload.holding_years, result };
     await loadDevices();
@@ -594,6 +770,24 @@ async function saveLive() {
   } catch (e) {
     alert("Couldn't save: " + e.message);
     markDirty(true);
+  }
+}
+
+// Keep a shared result: it becomes one of this visitor's own devices.
+async function saveShared() {
+  const payload = currentControlPayload();
+  try {
+    const result = await api("/api/device/tco", withReplacement(Object.assign({}, payload, { with_range: false })));
+    const fields = {};
+    for (const k of Object.keys(payload)) if (!["device_type", "brand", "model", "id", "with_range", "replacement_id"].includes(k)) fields[k] = payload[k];
+    const dev = Devices.add(_activeDevice.device_type, _activeDevice.brand, _activeDevice.model, fields);
+    Devices.saveAnalysis(dev.id, payload.holding_years, result);
+    await loadDevices();
+    history.replaceState({ view: "device", id: dev.id }, "", `#device/${dev.id}`);
+    _restoring = true;
+    try { await showDevice(Devices.get(dev.id)); } finally { _restoring = false; }
+  } catch (e) {
+    alert("Couldn't save: " + e.message);
   }
 }
 
@@ -1099,12 +1293,7 @@ document.addEventListener("scroll", hideTip, true);
 async function deleteDevice(id) {
   const d = _activeDevice;
   if (!confirm(`Delete ${d ? deviceName(d) : "this device"}? This can't be undone.`)) return;
-  try {
-    await api(`/api/devices/${id}`, undefined, "DELETE");
-  } catch (e) {
-    alert("Couldn't delete: " + e.message);
-    return;
-  }
+  Devices.remove(id);
   goHome();
 }
 
@@ -1189,16 +1378,134 @@ async function loadDeviceTypeFields(deviceType) {
 
   const basic = schema.fields.filter(f => (f.group || "basic") === "basic");
   const more = schema.fields.filter(f => f.group === "more");
-  container.innerHTML = `
-    <div class="form-row">
+  container.innerHTML = (deviceType === "car" ? `<div id="car-picker"></div>` : "") + `
+    <div class="form-row" id="manual-name-row">
       <div class="form-group"><label for="f-brand">Brand <span class="req">*</span></label>
         <input id="f-brand" name="brand" list="brand-list" placeholder="e.g. ${deviceType === "car" ? "Hyundai" : "Samsung"}" autocomplete="off" required />
         <datalist id="brand-list">${brands.map(b => `<option value="${esc(b)}">`).join("")}</datalist></div>
       <div class="form-group"><label for="f-model">Model <span class="req">*</span></label>
         <input id="f-model" name="model" placeholder="${esc(schema.model_placeholder || "")}" autocomplete="off" required /></div>
-    </div>
+    </div>${deviceType === "car" ? `<input type="hidden" name="variant" />` : ""}
     ${basic.map(f => fieldHTML(f, cities)).join("")}
     ${more.length ? `<details class="more-fields"><summary>More details (optional)</summary>${more.map(f => fieldHTML(f, cities)).join("")}</details>` : ""}`;
+  if (deviceType === "car") await renderCarPicker();
+}
+
+// ── Car picker: brand → model → variant → year, with today's new price filled in ──
+let _catalog = null;
+async function carCatalog() {
+  if (!_catalog) _catalog = await api("/api/catalog");
+  return _catalog;
+}
+const fuelLabel = (f) => ({ petrol: "Petrol", diesel: "Diesel", cng: "CNG", ev: "Electric", hybrid: "Hybrid" }[f] || cap(f));
+
+// Age in years from the model year: a car registered mid-year, rounded to half a year (0 = buying new).
+function ageFromYear(y) {
+  if (y === "new") return 0;
+  const now = new Date(), t = now.getFullYear() + now.getMonth() / 12;
+  return Math.max(0.5, Math.round((t - (parseInt(y, 10) + 0.5)) * 2) / 2);
+}
+
+async function renderCarPicker(pre) {
+  const box = document.getElementById("car-picker");
+  if (!box) return;
+  let cat;
+  try { cat = await carCatalog(); } catch (e) { cat = { brands: [] }; }
+  if (!cat.brands.length) { box.remove(); return; }
+  const years = [];
+  for (let y = THIS_YEAR; y >= THIS_YEAR - 20; y--) years.push(y);
+  box.className = "car-picker";
+  box.innerHTML = `
+    <div class="picker-head"><span>Pick your car</span>
+      <button type="button" class="link-btn" onclick="setPickerMode(false)">Not listed? Type it in</button></div>
+    <div class="form-row">
+      <div class="form-group"><label for="p-brand">Brand</label>
+        <select id="p-brand"><option value="">Choose…</option>${cat.brands.map((b, i) => `<option value="${i}">${esc(b.name)}</option>`).join("")}</select></div>
+      <div class="form-group"><label for="p-model">Model</label><select id="p-model" disabled><option value="">—</option></select></div>
+    </div>
+    <div class="form-group"><label for="p-variant">Variant</label><select id="p-variant" disabled><option value="">—</option></select></div>
+    <div class="form-group"><label for="p-year">Year</label>
+      <select id="p-year"><option value="new">Buying it new</option>${years.map(y => `<option value="${y}" ${y === THIS_YEAR - 3 ? "selected" : ""}>${y}</option>`).join("")}</select></div>
+    <div class="picker-note" id="picker-note">Prices: CarWale, ex-showroom${cat.as_of ? `, ${esc(cat.as_of)}` : ""}.</div>`;
+  const brandSel = box.querySelector("#p-brand"), modelSel = box.querySelector("#p-model"),
+        varSel = box.querySelector("#p-variant"), yearSel = box.querySelector("#p-year");
+  const brand = () => cat.brands[brandSel.value];
+  const model = () => brand() && brand().models[modelSel.value];
+  brandSel.onchange = () => {
+    const b = brand();
+    modelSel.innerHTML = `<option value="">Choose…</option>` + (b ? b.models.map((m, i) => `<option value="${i}">${esc(m.name)}</option>`).join("") : "");
+    modelSel.disabled = !b;
+    varSel.innerHTML = `<option value="">—</option>`; varSel.disabled = true;
+    applyPicker();
+  };
+  modelSel.onchange = () => {
+    const m = model();
+    if (!m) { varSel.innerHTML = `<option value="">—</option>`; varSel.disabled = true; return applyPicker(); }
+    // Group variants by fuel and gearbox, cheapest first.
+    const groups = {};
+    m.variants.forEach((v, i) => { (groups[`${fuelLabel(v.fuel)} · ${cap(v.trans)}`] ||= []).push([v, i]); });
+    varSel.innerHTML = `<option value="">Choose… (${m.variants.length} variants)</option>` +
+      Object.entries(groups).map(([g, vs]) => `<optgroup label="${esc(g)}">${vs.map(([v, i]) =>
+        `<option value="${i}">${esc(v.name)} · ${fmtL(v.price)}</option>`).join("")}</optgroup>`).join("");
+    varSel.disabled = false;
+    applyPicker();
+  };
+  varSel.onchange = applyPicker;
+  yearSel.onchange = applyPicker;
+  setPickerMode(true);
+
+  // Pre-select (from a shared link): {brand, model, variant, year}
+  if (pre && pre.brand) {
+    const bi = cat.brands.findIndex(b => b.name.toLowerCase() === String(pre.brand).toLowerCase());
+    if (bi >= 0) {
+      brandSel.value = bi; brandSel.onchange();
+      const mi = cat.brands[bi].models.findIndex(m => m.name.toLowerCase() === String(pre.model || "").toLowerCase());
+      if (mi >= 0) {
+        modelSel.value = mi; modelSel.onchange();
+        const vi = cat.brands[bi].models[mi].variants.findIndex(v => v.name === pre.variant);
+        if (vi >= 0) varSel.value = vi;
+      }
+    }
+    if (pre.year) yearSel.value = pre.year;
+    applyPicker();
+  }
+
+  function applyPicker() {
+    const set = (name, v) => { const el = document.querySelector(`#modal-fields [name="${name}"]`); if (el) el.value = v; };
+    const b = brand(), m = model(), v = m && m.variants[varSel.value];
+    set("brand", b ? b.name : "");
+    set("model", m ? m.name : "");
+    set("current_age_years", ageFromYear(yearSel.value));
+    const note = document.getElementById("picker-note");
+    if (v) {
+      set("variant", v.name);
+      set("fuel_type", v.fuel);
+      set("transmission", v.trans);
+      set("original_ex_showroom", v.price);
+      set("purchase_price", v.price);
+      note.innerHTML = `New today: <b>${fmt(v.price)}</b> ex-showroom (CarWale${cat.as_of ? `, ${esc(cat.as_of)}` : ""}). ` +
+        `We filled this in as the price you paid; change it if you know yours.`;
+    } else {
+      set("variant", "");
+      note.textContent = `Prices: CarWale, ex-showroom${cat.as_of ? `, ${cat.as_of}` : ""}.`;
+    }
+  }
+}
+
+// Picker on: the brand/model boxes and the age box are filled by the picker, so hide them.
+function setPickerMode(on) {
+  const picker = document.getElementById("car-picker");
+  if (!picker) return;
+  picker.style.display = on ? "" : "none";
+  document.getElementById("manual-name-row").style.display = on ? "none" : "";
+  const age = document.getElementById("f-current_age_years");
+  if (age) age.closest(".form-group").style.display = on ? "none" : "";
+  if (!on) {
+    for (const n of ["variant", "original_ex_showroom"]) {
+      const el = document.querySelector(`#modal-fields [name="${n}"]`); if (el) el.value = "";
+    }
+    const first = document.getElementById("f-brand"); if (first && !isMobile()) first.focus();
+  }
 }
 
 async function saveDevice() {
@@ -1216,7 +1523,8 @@ async function saveDevice() {
     payload[inp.name] = numeric ? parseFloat(raw) : raw;
   }
 
-  if (!payload.brand || !payload.model) return showErr("Enter the brand and model.");
+  const picking = document.getElementById("car-picker") && document.getElementById("car-picker").style.display !== "none";
+  if (!payload.brand || !payload.model) return showErr(picking ? "Pick your car's brand and model (or type it in)." : "Enter the brand and model.");
   if (!(payload.purchase_price > 0)) return showErr("Enter the price you paid.");
   if (payload.current_age_years === undefined) return showErr("Enter how old it is (0 if it's new).");
   if (payload.current_age_years < 0 || payload.current_age_years > 40) return showErr("Age should be between 0 and 40 years.");
@@ -1225,9 +1533,12 @@ async function saveDevice() {
   btn.textContent = "Saving…";
   btn.disabled = true;
   try {
-    const dev = await api("/api/devices", payload);
-    // Cache an analysis right away so the dashboard shows advice.
-    try { await api(`/api/devices/${dev.id}/analyse`, { holding_years: 5 }); } catch (e) { /* shown on open */ }
+    // Check the inputs and work out the advice first; only then keep it (in this browser).
+    const result = await api("/api/device/tco", Object.assign({}, payload, { holding_years: 5, validate: true }));
+    const fields = {};
+    for (const k of Object.keys(payload)) if (!["device_type", "brand", "model"].includes(k)) fields[k] = payload[k];
+    const dev = Devices.add(payload.device_type || "car", payload.brand, payload.model, fields);
+    Devices.saveAnalysis(dev.id, 5, result);
     closeAddModal();
     await loadDevices();
     selectDevice(dev.id);
@@ -1245,6 +1556,7 @@ let _compareChart = null;
 const CMP_PALETTE = ["#c0744f", "#7f9b78", "#d6a25c", "#c58a86", "#b08968", "#9a8c6a"];
 
 async function openCompare(preselect = null) {
+  restoreOwnAssumptions();
   pushView({ view: "compare" });
   _activeDeviceId = null;
   destroyCharts();
@@ -1306,9 +1618,7 @@ let _cmpSeq = 0;
 async function runCompare() {
   const seq = ++_cmpSeq;
   const recs = _compareSelection.map(id => _allDevices.find(d => d.id === id));
-  const payloadFor = (rec, extra) => Object.assign({}, rec.fields, {
-    device_type: rec.device_type, brand: rec.brand, model: rec.model, holding_years: 5,
-  }, extra || {});
+  const payloadFor = (rec, extra) => devicePayload(rec, Object.assign({ holding_years: 5 }, extra || {}));
   try {
     const tcos = await Promise.all(recs.map(rec => api("/api/device/tco", payloadFor(rec))));
     const current = recs[0];
@@ -1399,6 +1709,7 @@ const URGENCY = {
 };
 
 async function openScrappage() {
+  restoreOwnAssumptions();
   pushView({ view: "scrap" });
   _activeDeviceId = null;
   destroyCharts();
@@ -1592,6 +1903,7 @@ async function renderAssumptions_(onChange) {
 }
 
 function saveAssume() {
+  if (_assumeOwn) return;   // viewing someone's shared link: don't overwrite your own settings
   try { localStorage.setItem("assumptions", JSON.stringify(_assume)); } catch (e) {}
 }
 
@@ -1723,6 +2035,7 @@ function renderAccuracyChart() {
 }
 
 async function openPlan() {
+  restoreOwnAssumptions();
   pushView({ view: "plan" });
   _activeDeviceId = null;
   destroyCharts();
