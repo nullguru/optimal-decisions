@@ -144,8 +144,11 @@ class DeviceProfile(ABC):
 
         New device: what you pay for it. Owned device: what you could sell it
         for today, because that's what keeping it costs you. What you
-        originally paid is a sunk cost.
+        originally paid is a sunk cost. A used device you are about to buy
+        (`buy_price` set): what you pay for it.
         """
+        if getattr(self, "buy_price", None):
+            return self.buy_price  # a used device being bought now: you pay its price
         return self.resale_value(0) if self.is_owned else self.purchase_price
 
     def resale_value_band(self, year: int) -> Band:

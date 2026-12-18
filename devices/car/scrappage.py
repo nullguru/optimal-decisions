@@ -39,8 +39,8 @@ def end_of_life(fuel_type: str = "petrol", city: str = "") -> tuple:
     is_ncr = (city or "").lower().strip() in NCR_CITIES
     if is_ncr and fuel == "diesel":
         return 10, "NCR diesel 10-year ban"
-    if is_ncr and fuel in ("petrol", "cng"):
-        return 15, "NCR petrol/CNG 15-year ban"
+    if is_ncr and fuel in ("petrol", "cng", "hybrid"):
+        return 15, "NCR petrol/CNG 15-year ban"  # hybrids run on petrol: same rule
     return UNRESTRICTED_LIFE_AGE, "NGT 15-year re-registration rule (rest of India)"
 
 

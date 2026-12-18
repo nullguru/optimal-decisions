@@ -136,7 +136,7 @@ class CarDeviceProfile(DeviceProfile):
     def _ensure_projections(self, max_year: int):
         if max_year <= self._max_years_cached:
             return
-        n = max(max_year, 10)
+        n = max(max_year, 20)  # one pass covers any car's life (extending year by year was quadratic)
         self._resale_cache = resale_value_over_years(
             self.original_ex_showroom, self.brand, self.model, self.fuel_type,
             self.annual_km, self.num_owners, self.registration_city,

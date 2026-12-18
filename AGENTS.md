@@ -202,6 +202,7 @@ Start the server first:
 | `PATCH` | `/api/devices/<id>` | Update `fields` of a stored device |
 | `POST` | `/api/devices/<id>/analyse` | Run TCO analysis (+ `decision` for owned devices) |
 | `POST` | `/api/device/tco` | One-shot analysis from a body (no storage) |
+| `POST` | `/api/device/alternatives` | Same money, different car: new and used cars costing about what keeping this owned car costs |
 | `POST` | `/api/device/compare` | Keep-or-switch between two devices |
 | `GET` | `/api/catalog` | Car picker: brands → models → variants with today's ex-showroom price, fuel, gearbox |
 | `GET` | `/api/device/types` | Field schema for the add form |
@@ -211,6 +212,13 @@ Start the server first:
 | `GET` | `/api/backtest` | Held-out backtest points (asking price vs. estimate) + accuracy summary |
 
 `POST /api/device/tco` takes `"validate": true` to run the same input checks as `POST /api/devices` (400 on bad input), and a replacement inline as `"replacement": {...fields}` (`replacement_id` only works with the local store).
+
+`POST /api/device/alternatives` takes an owned car's fields (+ optional `assumptions`) and returns `keep`
+(`cost_per_year`, `sell_now`, `keep_from[s]` = best cost per year of keeping it from year s, `value_by_year`),
+`car`, and `candidates` from -40% to +30% of that cost: every new catalogue variant (on-road for the owner's city)
+and every real used listing (asking + ₹5,000 transfer + road tax again if registered in another state), each with
+`cost_best`/`best_hold`, `cost_at["3"|"5"|"7"|"10"]` = `{cost, years, value_after}`, `cash_needed`, `life_years`.
+Costs are per year (EUAC, today's rupees); the screen filters by band, holding period, fuel, body etc.
 
 `POST /api/device/tco` and `/api/devices/<id>/analyse` accept an optional `assumptions` object
 (`resale`, `sell_discount`, `maintenance`, `insurance`, `fuel_inflation`, `discount_rate`; out-of-range

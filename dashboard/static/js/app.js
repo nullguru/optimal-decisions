@@ -10,6 +10,7 @@ let _deviceTypeFields = null;   // cached /api/device/types
 let _selectedDeviceType = null;
 let _referenceData = null;      // cached /api/reference
 let _lastResult = null;
+let _altTeaserKey = null;
 let _dirty = false;
 
 const THIS_YEAR = new Date().getFullYear();
@@ -188,9 +189,10 @@ function syncThemeUi() {
 }
 
 // ── Navigation ─────────────────────────────────────────────────────
-const PANELS = ["home-panel", "device-panel", "plan-panel", "compare-panel", "scrappage-panel", "empty-state"];
+const PANELS = ["home-panel", "device-panel", "plan-panel", "alt-panel", "compare-panel", "scrappage-panel", "empty-state"];
 
-const TOP_TITLES = { "compare-panel": "Compare & Switch", "scrappage-panel": "Ban check", "plan-panel": "Plan a car" };
+const TOP_TITLES = { "compare-panel": "Compare & Switch", "scrappage-panel": "Ban check", "plan-panel": "Plan a car",
+  "alt-panel": "Same money, different car" };
 
 function showPanel(id, nav) {
   PANELS.forEach(p => { document.getElementById(p).style.display = p === id ? "" : "none"; });
@@ -232,6 +234,7 @@ let _navDepth = 0;
 
 function viewHash(state) {
   if (state.view === "device") return `#device/${state.id}`;
+  if (state.view === "alt") return `#alternatives/${state.id}`;
   if (state.view === "compare") return "#compare";
   if (state.view === "scrap") return "#ban-check";
   if (state.view === "plan") return "#plan";
@@ -257,6 +260,7 @@ async function routeTo(state) {
   _restoring = true;
   try {
     if (state.view === "device" && state.id) await selectDevice(state.id);
+    else if (state.view === "alt" && state.id) await openAlternatives(state.id);
     else if (state.view === "shared") await openShared(state);
     else if (state.view === "snap") {
       const snap = window.BETA_SHARE ? await window.BETA_SHARE.load(state.id).catch(() => null) : null;
@@ -285,6 +289,7 @@ function goBack() {
 function stateFromUrl() {
   const h = location.hash.replace(/^#/, "");
   if (h.startsWith("device/")) return { view: "device", id: h.slice(7) };
+  if (h.startsWith("alternatives/")) return { view: "alt", id: h.slice(13) };
   if (h === "compare") return { view: "compare" };
   if (h === "ban-check") return { view: "scrap" };
   if (h === "plan") return { view: "plan" };
@@ -308,6 +313,7 @@ function destroyCharts() {
   if (_compareChart) { _compareChart.destroy(); _compareChart = null; }
   if (typeof _planChart !== "undefined" && _planChart) { _planChart.destroy(); _planChart = null; }
   if (typeof _accuracyChart !== "undefined" && _accuracyChart) { _accuracyChart.destroy(); _accuracyChart = null; }
+  if (typeof _altChart !== "undefined" && _altChart) { _altChart.destroy(); _altChart = null; }
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -1064,6 +1070,10 @@ function renderAnalysisResults(result) {
   const s = result.summary || {};
 
   document.getElementById("headline-card").innerHTML = headlineHTML(result, { km: document.getElementById("km-slider").value });
+  if (_activeDevice && result.decision) {
+    const tk = _activeDevice.id + JSON.stringify(_activeDevice.fields) + JSON.stringify(_assume);
+    if (tk !== _altTeaserKey) { _altTeaserKey = tk; renderAltTeaser(_activeDevice); }
+  } else { _altTeaserKey = null; const t = document.getElementById("alt-teaser"); if (t) t.innerHTML = ""; }
 
   // Holding slider can't go past the device's life.
   const slider = document.getElementById("holding-slider");
@@ -2424,3 +2434,387 @@ function renderPlanPick() {
 }
 
 const SEGMENT_NAMES = { hatchback: "hatchback", compact_suv: "compact SUV / sedan", mid_suv: "mid-size SUV", full_suv: "large SUV", luxury: "luxury car" };
+
+// ── Same money, different car ──────────────────────────────────────
+// Keeping a car has a cost per year; so does every other car you could buy instead (new, or a real used
+// listing). This screen lists the ones that cost about the same, so an upgrade nobody thought of shows up.
+const ALT_DEFAULTS = { when: 0, band: "5", hold: "5", kind: "all", fuel: "any", trans: "any", body: "any", sort: "most", near: false, older: false };
+const ALT_BANDS = {           // [lowest, highest] cost per year vs. keeping yours
+  "0": [-0.10, 0], "5": [-0.10, 0.05], "10": [-0.10, 0.10], "20": [-0.10, 0.20], "cheaper": [-0.40, 0.05] };
+const ALT_CHIPS = {
+  band: [["0", "Same or less"], ["5", "Up to +5%"], ["10", "+10%"], ["20", "+20%"], ["cheaper", "Incl. much cheaper"]],
+  hold: [["3", "3 yrs"], ["5", "5 yrs"], ["7", "7 yrs"], ["10", "10 yrs"], ["best", "As long as it pays"]],
+  kind: [["all", "New & used"], ["new", "New"], ["used", "Used"]],
+  fuel: [["any", "Any"], ["petrol", "Petrol"], ["diesel", "Diesel"], ["cng", "CNG"], ["hybrid", "Hybrid"]],
+  trans: [["any", "Any"], ["automatic", "Automatic"], ["manual", "Manual"]],
+  body: [["any", "Any"], ["suv", "SUV"], ["sedan", "Sedan"], ["hatchback", "Hatchback"], ["mpv", "MPV"], ["7", "7 seats"]],
+  sort: [["most", "Most car for the money"], ["cheap", "Lowest cost"], ["newest", "Newest"], ["cash", "Least cash"]],
+};
+const ALT_PAGE = 24;
+let _altF = Object.assign({}, ALT_DEFAULTS, (() => { try { return JSON.parse(localStorage.getItem("altFilters") || "{}"); } catch (e) { return {}; } })());
+let _alt = null;               // { id, data }
+let _altChart = null;
+let _altPick = null;           // key of the option drawn on the chart
+let _altOpen = new Set();      // groups showing all their options
+let _altShown = ALT_PAGE;
+const _altCache = new Map();   // request JSON -> promise of the answer
+
+function altPayload(rec) {
+  const p = devicePayload(rec, { assumptions: _assume });
+  delete p.replacement;
+  return p;
+}
+function fetchAlternatives(rec) {
+  const body = altPayload(rec);
+  const key = JSON.stringify(body);
+  if (!_altCache.has(key)) {
+    const pr = api("/api/device/alternatives", body);
+    pr.catch(() => _altCache.delete(key));
+    if (_altCache.size > 6) _altCache.clear();
+    _altCache.set(key, pr);
+  }
+  return _altCache.get(key);
+}
+
+const altKey = (c) => [c.kind, c.url || "", c.brand, c.model, c.variant, c.price].join("|");
+const altCostOf = (c, hold) => hold === "best" ? c.cost_best : c.cost_at[hold].cost;
+const altYearsOf = (c, hold) => hold === "best" ? c.best_hold : c.cost_at[hold].years;
+const altName = (c) => `${c.brand} ${c.model}`;
+const titleCase = (s) => String(s || "").toLowerCase().replace(/\b([a-z])/g, m => m.toUpperCase()).replace(/\b(Ii|Iii|Iv)\b/g, m => m.toUpperCase());
+
+// Every candidate with its numbers for the chosen switch year and holding period, filtered and sorted.
+function altRows(data, f) {
+  const keep = data.keep;
+  const when = Math.min(f.when, keep.keep_from.length - 1);
+  const base = keep.keep_from[when];
+  const sell = keep.value_by_year[when];
+  const [lo, hi] = ALT_BANDS[f.band] || ALT_BANDS["5"];
+  const rows = [];
+  for (const c of data.candidates) {
+    if (f.kind !== "all" && c.kind !== f.kind) continue;
+    if (f.fuel !== "any" && c.fuel !== f.fuel) continue;
+    if (f.trans !== "any" && c.trans !== f.trans) continue;
+    if (f.body === "7" ? !(c.seats >= 7) : (f.body !== "any" && c.body !== f.body)) continue;
+    if (f.near && c.kind === "used" && c.rereg_tax > 0) continue;
+    if (!f.older && c.kind === "used" && c.year < data.car.year) continue;
+    // Your own model, no newer than yours: that's the same car again, not an alternative.
+    if (c.kind === "used" && c.brand === data.car.brand && c.model === data.car.model && c.year <= data.car.year) continue;
+    const cost = altCostOf(c, f.hold);
+    const diff = cost / base - 1;
+    if (diff < lo - 1e-9 || diff > hi + 1e-9) continue;
+    const years = altYearsOf(c, f.hold);
+    rows.push(Object.assign({}, c, { _key: altKey(c), _cost: cost, _diff: diff, _years: years,
+      _cash: c.price - sell, _after: f.hold === "best" ? null : c.cost_at[f.hold].value_after }));
+  }
+  const by = {
+    most: (a, b) => (b.new_price - a.new_price) || (a._cost - b._cost),
+    cheap: (a, b) => a._cost - b._cost,
+    newest: (a, b) => (b.year - a.year) || (a.km - b.km) || (a._cost - b._cost),
+    cash: (a, b) => a._cash - b._cash,
+  }[f.sort] || ((a, b) => a._cost - b._cost);
+  rows.sort(by);
+  const groups = new Map();
+  for (const r of rows) {
+    const g = `${r.kind}|${r.brand}|${r.model}`;
+    if (!groups.has(g)) groups.set(g, { key: g, rows: [] });
+    groups.get(g).rows.push(r);
+  }
+  return { rows, groups: [...groups.values()], base, sell, when };
+}
+
+// Why this car might be worth a look, next to the one you have.
+function altWhy(c, data, when) {
+  const car = data.car, keep = data.keep;
+  const out = [];
+  if (c.kind === "new") out.push("Brand new");
+  else if (c.year > car.year) out.push(`${plural(c.year - car.year, "year")} newer`);
+  else if (c.year < car.year) out.push(`${plural(car.year - c.year, "year")} older`);
+  const moreLife = c.life_years - (keep.life_years - when);
+  if (moreLife > 0) out.push(`+${plural(moreLife, "year")} on the road`);
+  if (car.new_price && c.new_price > car.new_price * 1.1) out.push(`Pricier class (${fmtL(c.new_price)} new)`);
+  else if (car.new_price && c.new_price < car.new_price * 0.75) out.push(`Lower price class (${fmtL(c.new_price)} new)`);
+  if (c.fuel === "hybrid" && car.fuel !== "hybrid") out.push("Hybrid");
+  if (c.trans === "automatic" && car.trans !== "automatic") out.push("Automatic");
+  if (c.seats >= 7 && (car.seats || 5) < 7) out.push("7 seats");
+  return out;
+}
+
+function altDiffHTML(c, base) {
+  const perMo = (c._cost - base) / 12;
+  const pct = Math.round(c._diff * 100);
+  const cls = Math.abs(pct) <= 1 ? "same" : pct > 0 ? "up" : "down";
+  const txt = Math.abs(pct) <= 1 ? "about the same"
+    : `${perMo > 0 ? "+" : "−"}${fmtL(Math.abs(perMo))}/mo · ${pct > 0 ? "+" : "−"}${Math.abs(pct)}%`;
+  return `<span class="alt-diff ${cls}">${txt}</span>`;
+}
+
+function altSpec(c) {
+  const bits = [c.kind === "used" ? titleCase(c.variant) : c.variant, cap(c.fuel), cap(c.trans)];
+  if (c.body) bits.push(c.body === "suv" ? "SUV" : c.body === "mpv" ? "MPV" : cap(c.body));
+  if (c.seats) bits.push(`${c.seats} seats`);
+  return bits.filter(Boolean).map(esc).join(" · ");
+}
+
+function altPriceLine(c, data) {
+  if (c.kind === "new") return `${fmtL(c.price)} on-road <span class="muted">(${fmtL(c.new_price)} ex-showroom)</span>`;
+  const extra = [`${fmtL(data.transfer_cost)} transfer`];
+  if (c.rereg_tax) extra.unshift(`${fmtL(c.rereg_tax)} road tax to re-register`);
+  return `${fmtL(c.asking)} asking <span class="muted">+ ${extra.join(" + ")}</span>`;
+}
+
+function altUsedLine(c) {
+  const where = [c.listed_in ? cap(c.listed_in) : "", c.rto ? `reg. ${esc(c.rto)}` : ""].filter(Boolean).join(", ");
+  return `${Number(c.km).toLocaleString("en-IN")} km · ${c.owners === 1 ? "1st owner" : `${c.owners} owners`}${where ? ` · ${where}` : ""}`;
+}
+
+function altFullLink(c, data) {
+  if (c.kind !== "new") return "";
+  const q = shareQuery({ brand: c.brand, model: c.model, variant: c.variant, current_age_years: 0,
+    purchase_price: c.new_price, original_ex_showroom: c.new_price, fuel_type: c.fuel, transmission: c.trans,
+    city: cap(data.car.city), monthly_km: data.car.monthly_km, compute_on_road: true,
+    holding_years: _altF.hold === "best" ? c.best_hold : Number(_altF.hold), assumptions: _assume });
+  return `#car?${q}`;
+}
+
+function altRowHTML(c, data, base, lead) {
+  const isPick = c._key === _altPick;
+  const label = c.kind === "new" ? "" : `${c.year} · `;
+  const yrs = plural(c._years, "year");
+  const after = c._after != null ? ` · worth ${fmtL(c._after)} after ${yrs}` : "";
+  const link = c.kind === "used" && c.url
+    ? `<a class="link-btn" href="${esc(c.url)}" target="_blank" rel="noopener">View listing ↗</a>`
+    : `<a class="link-btn" href="${altFullLink(c, data)}">Full numbers →</a>`;
+  if (!lead) {
+    return `<div class="alt-sub${isPick ? " picked" : ""}">
+      <div class="alt-sub-main"><div class="alt-sub-name">${label}${c.kind === "used" ? esc(titleCase(c.variant)) : esc(c.variant)}</div>
+        <div class="alt-sub-meta">${c.kind === "used" ? altUsedLine(c) + " · " : ""}${fmtL(c.price)}${c.kind === "new" ? " on-road" : " all-in"}</div></div>
+      <div class="alt-sub-cost"><b>${fmtL(c._cost / 12)}</b><small>/mo</small>${altDiffHTML(c, base)}</div>
+      <div class="alt-sub-act"><button type="button" class="link-btn" data-alt-pick="${esc(c._key)}">Chart</button>${link}</div>
+    </div>`;
+  }
+  return `
+    <div class="alt-head">
+      <div class="alt-title">
+        <div class="alt-name">${c.kind === "used" ? `${c.year} ` : ""}${esc(altName(c))}
+          <span class="alt-badge ${c.kind}">${c.kind === "new" ? "NEW" : "USED"}</span></div>
+        <div class="alt-var">${altSpec(c)}</div>
+        ${c.kind === "used" ? `<div class="alt-var">${altUsedLine(c)}</div>` : ""}
+      </div>
+      <div class="alt-cost"><b>${fmtL(c._cost / 12)}</b><small>/month</small>${altDiffHTML(c, base)}</div>
+    </div>
+    <div class="alt-facts">
+      <div><span>Price</span>${altPriceLine(c, data)}</div>
+      <div><span>Cash to switch</span>${c._cash > 0 ? fmtL(c._cash) : `${fmtL(-c._cash)} back`} <span class="muted">after selling yours for ${fmtL(data.keep.value_by_year[_altF.when] || data.keep.sell_now)}</span></div>
+      <div><span>Kept ${yrs}</span>${fmtL(c._cost)} a year all-in${after}</div>
+      <div><span>On the road until</span>~${THIS_YEAR + Math.round(c.life_years)} <span class="muted">${esc(c.end_rule || "")}</span></div>
+    </div>
+    <div class="alt-why">${altWhy(c, data, _altF.when).map(w => `<span class="chip">${esc(w)}</span>`).join("")}</div>
+    <div class="alt-actions">
+      <button type="button" class="btn-secondary small${isPick ? " active" : ""}" data-alt-pick="${esc(c._key)}">${isPick ? "On the chart" : "Show on the chart"}</button>
+      ${link}
+    </div>`;
+}
+
+function altSegHTML(name, value) {
+  return ALT_CHIPS[name].map(([v, t]) =>
+    `<button type="button" role="radio" aria-checked="${String(v) === String(value)}" class="seg-btn${String(v) === String(value) ? " active" : ""}" data-v="${esc(v)}">${esc(t)}</button>`).join("");
+}
+
+function renderAltControls(data) {
+  const life = data.keep.keep_from.length;
+  ALT_CHIPS.when = Array.from({ length: Math.min(life, 6) }, (_, s) => [s, s === 0 ? "Now" : String(THIS_YEAR + s)]);
+  if (_altF.when >= life) _altF.when = 0;
+  for (const name of ["when", "band", "hold", "kind", "fuel", "trans", "body", "sort"]) {
+    const el = document.getElementById("af-" + name);
+    el.innerHTML = altSegHTML(name, _altF[name]);
+    el.onclick = (e) => {
+      const b = e.target.closest(".seg-btn"); if (!b) return;
+      _altF[name] = name === "when" ? Number(b.dataset.v) : b.dataset.v;
+      altFiltersChanged();
+    };
+  }
+  const near = document.getElementById("af-near");
+  near.checked = !!_altF.near;
+  near.onchange = () => { _altF.near = near.checked; altFiltersChanged(); };
+  const older = document.getElementById("af-older");
+  older.checked = !!_altF.older;
+  older.onchange = () => { _altF.older = older.checked; altFiltersChanged(); };
+}
+
+function altFiltersChanged() {
+  try { localStorage.setItem("altFilters", JSON.stringify(Object.assign({}, _altF, { when: 0 }))); } catch (e) {}
+  _altShown = ALT_PAGE;
+  _altOpen = new Set();
+  renderAltControls(_alt.data);
+  renderAltList();
+}
+
+function renderAltKeep(data, rec) {
+  const k = data.keep, car = data.car;
+  const name = deviceName(rec);
+  const endYear = THIS_YEAR + k.life_years;
+  const trend = k.keep_from.length > 1 && k.keep_from[k.keep_from.length - 1] < k.keep_from[0]
+    ? "It gets cheaper to keep each year: most of its value is already gone."
+    : "It gets dearer to keep as it ages.";
+  document.getElementById("alt-subtitle").textContent =
+    `Instead of keeping your ${name}: new cars on sale today and real used listings, costed for ${cap(car.city)} at ${Number(car.monthly_km).toLocaleString("en-IN")} km a month.`;
+  document.getElementById("alt-keep").innerHTML = `<div class="headline-card alt-keep-card">
+    <div class="headline-badge">KEEPING YOUR ${esc(name.toUpperCase())}</div>
+    <div class="headline-main">${fmtL(k.cost_per_year / 12)} a month <span class="headline-sub">all-in, kept to ${k.past_end_of_life ? "now" : `~${endYear}`} (${esc(k.end_rule)})</span></div>
+    <div class="headline-note">That's the yardstick: a car below costs about the same once you sell yours (worth ${fmtL(k.sell_now)} today) and buy it.
+      Every car here, yours included, counts ${(data.assumptions.discount_rate * 100).toFixed(1)}% a year interest on the money tied up in it, so this is a little above the car page's monthly figure. ${trend}</div>
+  </div>`;
+}
+
+function renderAltList() {
+  if (!_alt) return;
+  const data = _alt.data;
+  const res = altRows(data, _altF);
+  const nNew = res.rows.filter(r => r.kind === "new").length, nUsed = res.rows.length - nNew;
+  const [lo, hi] = ALT_BANDS[_altF.band];
+  const whenTxt = res.when === 0 ? "switching now" : `switching in ${THIS_YEAR + res.when}`;
+  document.getElementById("alt-summary").innerHTML = res.rows.length
+    ? `<div class="alt-count"><b>${res.groups.length} models</b> (${plural(nNew, "new variant")}, ${plural(nUsed, "used listing")}) cost
+        ${lo < -0.2 ? "up to" : `${Math.round(lo * 100)}% to`} ${hi > 0 ? "+" : ""}${Math.round(hi * 100)}% of keeping yours
+        (${fmtL(res.base / 12)}/month, ${whenTxt}).</div>`
+    : `<div class="alt-count">Nothing matches these filters. Try a wider cost band or another fuel or body.</div>`;
+  const groups = res.groups.slice(0, _altShown);
+  if (!groups.some(g => g.rows.some(r => r._key === _altPick))) _altPick = res.rows.length ? res.groups[0].rows[0]._key : null;
+  document.getElementById("alt-list").innerHTML = groups.map(g => {
+    const [lead, ...rest] = g.rows;
+    const open = _altOpen.has(g.key);
+    const more = rest.length
+      ? `<button type="button" class="alt-more" data-alt-group="${esc(g.key)}" aria-expanded="${open}">${open ? "Hide" : `${rest.length} more ${lead.kind === "new" ? (rest.length === 1 ? "variant" : "variants") : (rest.length === 1 ? "listing" : "listings")}`}</button>` : "";
+    return `<div class="card alt-card${g.rows.some(r => r._key === _altPick) ? " picked" : ""}">
+      ${altRowHTML(lead, data, res.base, true)}
+      ${more}
+      ${open ? `<div class="alt-subs">${rest.slice(0, 40).map(r => altRowHTML(r, data, res.base, false)).join("")}</div>` : ""}
+    </div>`;
+  }).join("") + (res.groups.length > _altShown
+    ? `<button type="button" class="btn-secondary alt-showmore" id="alt-showmore">Show more (${res.groups.length - _altShown} models)</button>` : "");
+  const list = document.getElementById("alt-list");
+  list.onclick = (e) => {
+    const pick = e.target.closest("[data-alt-pick]");
+    if (pick) {
+      _altPick = pick.dataset.altPick; renderAltList();
+      document.getElementById("alt-when").scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    const grp = e.target.closest("[data-alt-group]");
+    if (grp) { const k = grp.dataset.altGroup; _altOpen.has(k) ? _altOpen.delete(k) : _altOpen.add(k); renderAltList(); return; }
+    if (e.target.id === "alt-showmore") { _altShown += ALT_PAGE; renderAltList(); }
+  };
+  renderAltWhen(res);
+}
+
+// When does a switch pay? Keeping yours (cost per year from each year on) against the car you picked.
+function renderAltWhen(res) {
+  const data = _alt.data, k = data.keep;
+  const pick = res.rows.find(r => r._key === _altPick);
+  const note = document.getElementById("alt-when-note");
+  const years = k.keep_from.map((_, s) => THIS_YEAR + s);
+  if (!pick) { note.textContent = "Pick a car below to see when switching to it pays."; }
+  else {
+    const name = `${pick.kind === "used" ? pick.year + " " : "new "}${altName(pick)}`;
+    const cheaperNow = k.keep_from[0] > pick._cost;
+    const flip = k.keep_from.findIndex(v => cheaperNow ? v <= pick._cost : v > pick._cost);
+    const gap = pick._cost - k.keep_from[0];
+    const falling = k.keep_from[k.keep_from.length - 1] < k.keep_from[0];
+    if (cheaperNow) note.innerHTML = `Switching to the <b>${esc(name)}</b> now costs less than keeping yours: about <b>${fmtL(-gap / 12)} a month less</b>.` +
+      (flip > 0 ? ` Wait until <b>${years[flip]}</b> and that's gone: by then yours is cheaper to keep. If you're going to switch, sooner is better.` : " That stays true whenever you switch.");
+    else if (flip > 0) note.innerHTML = `Keeping yours is cheaper until <b>${years[flip]}</b>; from then the <b>${esc(name)}</b> costs less a year than keeping yours. That's the time to switch.`;
+    else note.innerHTML = `Keeping yours stays cheaper to the end of its road life (~${THIS_YEAR + k.life_years}). Switching to the <b>${esc(name)}</b> now costs <b>${fmtL(Math.max(gap, 0) / 12)} a month</b> more` +
+      (gap > 0 ? ` (+${Math.round(gap / k.keep_from[0] * 100)}%): that's the price of the change.` : ".") +
+      (falling ? " The gap grows if you wait, because yours keeps getting cheaper to keep." : "");
+  }
+  if (_altChart) { _altChart.destroy(); _altChart = null; }
+  const text = cssVar("--text-muted"), grid = cssVar("--border");
+  const datasets = [{ label: "Keeping yours, from that year on", data: k.keep_from.map(v => v / 12), borderColor: cssVar("--accent"),
+    backgroundColor: cssVar("--accent"), tension: 0.25, pointRadius: 3, borderWidth: 2.5 }];
+  if (pick) datasets.push({ label: `${pick.kind === "used" ? pick.year + " " : "New "}${altName(pick)}`, data: years.map(() => pick._cost / 12),
+    borderColor: cssVar("--sage"), backgroundColor: cssVar("--sage"), borderDash: [6, 4], pointRadius: 0, borderWidth: 2 });
+  _altChart = new Chart(document.getElementById("alt-chart"), {
+    type: "line",
+    data: { labels: years.map(String), datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { position: "top", labels: { font: { size: 11 }, color: text, boxWidth: 12 } },
+        tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${fmt(c.parsed.y)}/month` } },
+      },
+      scales: {
+        x: { ticks: { font: { size: 11 }, color: text }, grid: { display: false } },
+        y: { beginAtZero: false, grace: "8%", ticks: { callback: v => fmt(v), maxTicksLimit: 6, font: { size: 11 }, color: text }, grid: { color: grid },
+             title: { display: !isMobile(), text: "per month", color: text, font: { size: 11 } } },
+      },
+    },
+  });
+}
+
+function renderAltHow(data) {
+  const s = data.sources || {};
+  document.getElementById("alt-how").innerHTML = `<ul>
+    <li><b>The yardstick</b> is what keeping your car costs a year from now on: the value it loses, fuel, insurance and servicing, plus interest on the money tied up in it (${(data.assumptions.discount_rate * 100).toFixed(1)}% a year, real). What you paid for it is gone either way, so it doesn't count.</li>
+    <li><b>Every other car</b> is costed the same way for you: your city (its age limits apply where you drive), your ${Number(data.car.monthly_km).toLocaleString("en-IN")} km a month and your assumptions. A new car starts at its on-road price; a used one at its asking price plus transfer paperwork, plus road tax again if it's registered in another state.</li>
+    <li><b>Used listings</b> are real cars for sale (${s.n_used || 0} usable, collected ${esc(s.listings || "")}). Each one's future value is set from its own asking price, so a cheap listing counts as a cheaper car, not as free money. They sell fast: open the listing to check it's still there.</li>
+    <li><b>New cars</b>: ${s.n_new || 0} variants on sale today (prices ${esc(s.catalog || "")}). Fuel use is a typical real-world figure for each model.</li>
+    <li><b>"Costs about the same"</b> compares cost per year, so cars you'd keep for different lengths of time can be compared. It isn't a loan EMI: borrowing costs extra.</li>
+    <li>Electric cars are left out for now: there isn't enough resale data for them yet.</li>
+  </ul>`;
+}
+
+async function openAlternatives(id) {
+  const rec = Devices.get(id);
+  if (!rec || rec.device_type !== "car") return goHome();
+  restoreOwnAssumptions();
+  pushView({ view: "alt", id });
+  _activeDeviceId = id;
+  destroyCharts();
+  if (!_allDevices.length) await loadDevices(); else renderSidebar(_allDevices);
+  showPanel("alt-panel", null);
+  setTopTitle("Same money, different car");
+  document.getElementById("alt-error").style.display = "none";
+  document.getElementById("alt-keep").innerHTML = `<div class="skeleton">Costing every car on sale and every listing for you…</div>`;
+  document.getElementById("alt-list").innerHTML = "";
+  document.getElementById("alt-summary").innerHTML = "";
+  try {
+    const data = await fetchAlternatives(rec);
+    if (_activeDeviceId !== id) return;
+    _alt = { id, data };
+    _altShown = ALT_PAGE; _altOpen = new Set(); _altPick = null;
+    renderAltKeep(data, rec);
+    renderAltControls(data);
+    renderAltList();
+    renderAltHow(data);
+  } catch (e) {
+    const err = document.getElementById("alt-error");
+    err.textContent = e.message || "Couldn't work out the alternatives.";
+    err.style.display = "";
+    document.getElementById("alt-keep").innerHTML = "";
+  }
+}
+
+// On the car's page: a short teaser that links to the full screen.
+async function renderAltTeaser(rec) {
+  const box = document.getElementById("alt-teaser");
+  if (!box) return;
+  box.innerHTML = "";
+  if (!rec || rec.shared || rec.device_type !== "car" || !(parseFloat(rec.fields.current_age_years) > 0) || !Devices.get(rec.id)) return;
+  box.innerHTML = `<div class="card alt-teaser loading"><div class="alt-t-title">🔁 Same money, different car</div><div class="alt-t-text muted">Looking for cars that cost about the same as keeping yours…</div></div>`;
+  let data;
+  try { data = await fetchAlternatives(rec); } catch (e) { box.innerHTML = ""; return; }
+  if (!_activeDevice || _activeDevice.id !== rec.id) return;
+  const res = altRows(data, ALT_DEFAULTS);
+  const nNew = res.rows.filter(r => r.kind === "new").length, nUsed = res.rows.length - nNew;
+  const picks = res.groups.slice(0, 3).map(g => g.rows[0])
+    .map(c => `${c.kind === "new" ? "new" : c.year} ${altName(c)}`);
+  box.innerHTML = `<div class="card alt-teaser">
+    <div class="alt-t-title">🔁 Same money, different car</div>
+    <div class="alt-t-text">${res.rows.length
+      ? `For about what keeping it costs, you could drive one of <b>${res.groups.length} other models</b>:
+         ${plural(nNew, "new variant")} and ${plural(nUsed, "used listing")}, kept 5 years. For example ${picks.map(esc).join(", ")}.`
+      : `No other car costs about the same as keeping yours. See what costs a little more.`}</div>
+    <button type="button" class="btn-primary small" onclick="openAlternatives('${esc(rec.id)}')">See the alternatives →</button>
+  </div>`;
+}

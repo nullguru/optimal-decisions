@@ -41,10 +41,12 @@ decisions/
 │   ├── base.py                # DeviceProfile ABC + calculate_device_tco() + euac_series()
 │   ├── decision.py            # keep_or_replace(): the keep/replace verdict
 │   ├── assumptions.py         # adjustable assumptions, good/likely/bad ranges, budget planner
+│   ├── alternatives.py        # "same money, different car": new + used options vs. keeping yours
 │   ├── factory.py             # build_profile(): stored fields → profile (used by CLI + API)
 │   ├── registry.py            # DEVICE_REGISTRY dict mapping type → class + form schema
 │   ├── car/
 │   │   ├── catalog.json       # car picker: brands, models, variants with today's new price (CarWale)
+│   │   ├── model_specs.json   # per model: segment, body, seats, real-world km/l (defaults; specs.py reads it)
 │   │   ├── profile.py         # CarDeviceProfile — wires car sub-modules together
 │   │   ├── depreciation.py    # Resale value curves by brand/segment/city (+ market calibration layer)
 │   │   ├── fuel.py            # City fuel prices + inflation projection
@@ -137,6 +139,15 @@ It then opens full-screen with its own icon. Offline caching (the service worker
   from the scenarios, sorted low–high (`scenarioSpan`): for an owned car the "good" resale case also raises today's
   value, so it isn't always the cheaper one. Everything else sits in the folded "Show the working" (`#device-working`);
   charts draw when it opens.
+- **Same money, different car** (`#alternatives/<id>`, teaser on an owned car's page): `devices/alternatives.py`
+  costs every new catalogue variant and every real used listing *for this owner* (their city's age limits, km,
+  assumptions) and compares each one's cost per year with keeping their car (`keep_or_replace`'s
+  `current_cost_per_year`). Used listings: value curve anchored to the asking price (listings 0.7–1.4× the model are
+  dropped as mismatched), +₹5,000 transfer, + road tax again if registered in another state, one more owner. The
+  screen filters client-side (band −10%…+5% by default, keep the next one 3/5/7/10 yrs or best, switch now or in a
+  later year using `keep_from[s]`), hides used cars older than yours and your own model unless newer, and charts
+  "keeping yours from year s" against the picked car to show when a switch pays. Model defaults (segment, body,
+  seats, real-world km/l) come from `devices/car/model_specs.json`. EVs are left out (no EV resale curve).
 - Plan a car → "Price a specific car": catalogue picker → all-in per month vs. the budget, with a link to the full
   breakdown (a `#car?…` link with `cr=true` for on-road costs).
 - Device page on phones: controls fold into one summary line, the value explainer is folded, the sell-in table becomes a tappable list, and unsaved changes show a save bar above the tab bar.

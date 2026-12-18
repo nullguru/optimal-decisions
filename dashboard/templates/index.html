@@ -125,6 +125,9 @@
         <!-- 1. The answer -->
         <div id="headline-card" aria-live="polite"></div>
 
+        <!-- 2. Same money, different car (owned cars) -->
+        <div id="alt-teaser"></div>
+
 
         <!-- 3. What-if controls -->
         <div class="controls-card" id="device-controls">
@@ -331,6 +334,45 @@
     </section>
 
     <!-- Compare & Switch -->
+    <section id="alt-panel" class="panel" style="display:none">
+      <div class="panel-header">
+        <div>
+          <h1 class="panel-title">🔁 Same money, different car</h1>
+          <div class="panel-subtitle" id="alt-subtitle">What else you could drive for what keeping yours costs.</div>
+        </div>
+      </div>
+
+      <div id="alt-error" class="error-banner" style="display:none"></div>
+      <div id="alt-keep" aria-live="polite"><div class="skeleton">Costing every car on sale and every listing for you…</div></div>
+
+      <div class="card alt-when" id="alt-when">
+        <h2 class="section-heading flush">When does a switch pay? <span class="info" tabindex="0" data-tip="The line is the cheapest cost per year of keeping your car from that year on. A switch pays once that line is above the other car's cost per year. Prices are in today's rupees, so the other car costs the same whenever you buy it.">ⓘ</span></h2>
+        <div id="alt-when-note" class="alt-when-note"></div>
+        <div class="alt-chart-wrap"><canvas id="alt-chart" aria-label="Cost of keeping your car by year, against the car you picked"></canvas></div>
+      </div>
+
+      <div class="controls-card alt-controls" id="alt-controls">
+        <div class="alt-filter"><span class="alt-flabel">Switch</span><div class="seg" id="af-when" role="radiogroup" aria-label="When you switch"></div></div>
+        <div class="alt-filter"><span class="alt-flabel">Costs</span><div class="seg" id="af-band" role="radiogroup" aria-label="Cost compared with keeping yours"></div></div>
+        <div class="alt-filter"><span class="alt-flabel">Keep the next one</span><div class="seg" id="af-hold" role="radiogroup" aria-label="How long you'd keep the next car"></div></div>
+        <div class="alt-filter"><span class="alt-flabel">Buy</span><div class="seg" id="af-kind" role="radiogroup" aria-label="New or used"></div></div>
+        <div class="alt-filter"><span class="alt-flabel">Fuel</span><div class="seg" id="af-fuel" role="radiogroup" aria-label="Fuel"></div></div>
+        <div class="alt-filter"><span class="alt-flabel">Gearbox</span><div class="seg" id="af-trans" role="radiogroup" aria-label="Gearbox"></div></div>
+        <div class="alt-filter"><span class="alt-flabel">Body</span><div class="seg" id="af-body" role="radiogroup" aria-label="Body"></div></div>
+        <div class="alt-filter"><span class="alt-flabel">Sort</span><div class="seg" id="af-sort" role="radiogroup" aria-label="Sort"></div></div>
+        <label class="alt-check"><input type="checkbox" id="af-near" /> Used cars registered in my state only <span class="hint-inline">others pay road tax again (added to their price)</span></label>
+        <label class="alt-check"><input type="checkbox" id="af-older" /> Include used cars older than mine</label>
+      </div>
+
+      <div id="alt-summary" aria-live="polite"></div>
+      <div id="alt-list"></div>
+
+      <details class="fold-section alt-how">
+        <summary class="section-heading">How this works</summary>
+        <div class="alt-how-body" id="alt-how"></div>
+      </details>
+    </section>
+
     <section id="compare-panel" class="panel" style="display:none">
       <div class="panel-header">
         <div>

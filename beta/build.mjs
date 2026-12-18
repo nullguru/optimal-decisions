@@ -46,6 +46,15 @@ for (const [rel, dest] of sources) {
   files[dest + "c"] = Buffer.from(py.FS.readFile(out)).toString("base64");
 }
 
+// Used listings for "Same money, different car": only the fields the finder reads.
+{
+  const fx = JSON.parse(fs.readFileSync(path.join(ROOT, "validation/fixtures/market_listings.json"), "utf8"));
+  const keep = ["model", "variant", "fuel_type", "transmission", "year", "age_years", "km_driven", "num_owners",
+                "city", "rto", "bs_norm", "asking_price", "new_ex_showroom_today", "url", "source"];
+  const listings = fx.listings.map(l => Object.fromEntries(keep.map(k => [k, l[k]])));
+  files["validation/fixtures/market_listings.json"] = Buffer.from(JSON.stringify({ as_of: fx.as_of, listings })).toString("base64");
+}
+
 // Check the compiled engine runs on its own (bytecode only, nothing else on the path).
 for (const [rel, b64] of Object.entries(files)) {
   const p = "/check/" + rel;
@@ -59,13 +68,16 @@ from bridge import call
 out = {}
 for m, p, b in [("GET", "/api/catalog", None), ("GET", "/api/devices", None),
                 ("POST", "/api/device/tco", {"device_type": "car", "brand": "Hyundai", "model": "Creta",
-                  "purchase_price": 1200000, "current_age_years": 3, "with_range": True})]:
+                  "purchase_price": 1200000, "current_age_years": 3, "with_range": True}),
+                ("POST", "/api/device/alternatives", {"device_type": "car", "brand": "Hyundai", "model": "Creta",
+                  "purchase_price": 1200000, "current_age_years": 3, "fuel_type": "petrol", "city": "Delhi"})]:
     r = json.loads(call(m, p, json.dumps(b) if b else ""))
     out[p] = r["status"]
 json.dumps(out)`);
 const status = JSON.parse(check);
 console.log("engine check:", status);
-if (status["/api/catalog"] !== 200 || status["/api/devices"] !== 404 || status["/api/device/tco"] !== 200) {
+if (status["/api/catalog"] !== 200 || status["/api/devices"] !== 404 || status["/api/device/tco"] !== 200
+    || status["/api/device/alternatives"] !== 200) {
   console.error("compiled engine failed its check"); process.exit(1);
 }
 

@@ -37,6 +37,7 @@ from devices.car.comparison import (
 )
 from devices import calculate_device_tco, DEVICE_REGISTRY
 from devices.decision import keep_or_replace
+from devices.alternatives import find_alternatives
 from devices import assumptions
 from devices.factory import build_profile
 from devices.car.depreciation import estimate_odometer
@@ -649,6 +650,23 @@ def _int_in(data, key, default, lo, hi):
     if not lo <= v <= hi:
         raise ValueError(f"{key} must be between {lo} and {hi}")
     return v
+
+
+@app.route("/api/device/alternatives", methods=["POST"])
+def api_device_alternatives():
+    """
+    Same money, different car: new and used cars whose cost per year is close to keeping this one.
+
+    Request body: the owned car's fields (brand, model, fuel_type, current_age_years, city, ...)
+    plus optional "assumptions". The screen filters the returned candidates itself.
+    """
+    data = request.get_json(silent=True) or {}
+    try:
+        if data.get("device_type", "car") != "car":
+            raise ValueError("Alternatives are worked out for cars only.")
+        return jsonify(find_alternatives(data, data.get("assumptions")))
+    except (ValueError, KeyError, TypeError) as e:
+        return jsonify({"error": str(e)}), 400
 
 
 @app.route("/api/plan/range", methods=["POST"])

@@ -327,7 +327,7 @@ def india_cliff_factor(
         factor *= max(0.50, 1 - 0.06 * (age_years - 6))
 
     # NCR petrol 15-year cliff
-    if is_ncr and fuel_lower == "petrol":
+    if is_ncr and fuel_lower in ("petrol", "cng", "hybrid"):  # all on the same 15-year limit
         if age_years >= 14:
             factor *= max(0.10, 1 - 0.25 * (age_years - 13))
         elif age_years >= 12:

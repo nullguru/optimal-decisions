@@ -165,7 +165,10 @@ def get_segment_data(segment: str) -> dict:
 
 def guess_segment(brand: str, model: str = "") -> str:
     """Attempt to guess segment from brand/model. Returns segment key."""
+    from .specs import model_spec
     brand_lower = brand.lower().strip()
+    if brand_lower not in BRAND_DEFAULT_SEGMENT and model_spec(model).get("segment"):
+        return model_spec(model)["segment"]
     if brand_lower in BRAND_DEFAULT_SEGMENT:
         return BRAND_DEFAULT_SEGMENT[brand_lower]
     return "compact_suv"  # most common segment in India now

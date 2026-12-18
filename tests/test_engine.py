@@ -52,7 +52,7 @@ def test_best_year_does_not_depend_on_chosen_horizon(age):
 
 
 def test_best_year_searches_whole_life_and_reports_limit():
-    r = calculate_device_tco(creta(2), holding_years=3)
+    r = calculate_device_tco(creta(2, segment="compact_suv"), holding_years=3)  # pinned: tests the search, not the data
     assert r["analysis_years"] >= 13
     assert r["optimal_hold_year"] > 3
     assert r["optimal_at_limit"] is False
