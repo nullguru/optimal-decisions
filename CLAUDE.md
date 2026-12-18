@@ -100,6 +100,21 @@ Without it (local use), the UI imports the server's devices into the browser onc
   server. Opening it recalculates the same answer for anyone, with no login; "Save to my list" keeps it. Phones use
   the system share sheet; desktop gets copy link + WhatsApp.
 
+### In-browser beta (Claude artifact)
+
+`beta/` builds the same app to run entirely in the browser, with no server: `cd beta && npm install && node build.mjs
+--url <artifact link>` writes `beta/dist/` (git-ignored), which is uploaded as the artifact's files.
+- The engine runs in **Pyodide 314.0.8** (Python 3.14 compiled to WebAssembly). `build.mjs` compiles `devices/`,
+  `dashboard/app.py` and the calibration to bytecode *inside Pyodide* (optimize=2: no source, no docstrings) into
+  `engine.json`, checks the compiled engine answers, and leaves out the raw market listings.
+- `beta/flask_shim.py` stands in for Flask (Pyodide has none) so `app.py`'s routes run unchanged; `beta/bridge.py`
+  dispatches them; `app.js` sends `api()` calls there when `window.PY_API` exists (`beta/beta.js`).
+- Artifact pages may only fetch their own files and the host won't serve `.zip`, so Pyodide's files ship with the
+  page and its standard library travels as base64 JSON, handed over as a `blob:` URL.
+- Each signed-in person's cars go to the artifact database (`data/users/<id>/dev-*`); people who can't write there
+  (outside the organisation, unless invited as Editor) keep them in their browser. Share = a `shares/<id>` snapshot
+  opened with `#s-<id>`.
+
 The Flask server serves the browser UI and REST API. It does NOT need to be running for CLI commands.
 
 ### Using it on a phone

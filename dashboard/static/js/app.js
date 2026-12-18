@@ -53,6 +53,12 @@ function deviceIcon(type) {
 }
 
 async function api(path, body, method) {
+  // Beta build: the Python engine runs in this browser (Pyodide); same routes, no server.
+  if (window.PY_API) {
+    const r = await window.PY_API(path, body, method || (body === undefined ? "GET" : "POST"));
+    if (r.status >= 400) throw new Error((r.data && r.data.error) || `Request failed (${r.status})`);
+    return r.data;
+  }
   const opts = body === undefined ? { method: method || "GET" }
     : { method: method || "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
   let res;
@@ -75,11 +81,13 @@ async function api(path, body, method) {
 const Devices = {
   KEY: "od.devices.v1",
   _mem: null,                                     // fallback when storage is blocked (private mode)
+  remote: null,                                   // optional synced store (the beta: per-login database)
   all() {
     if (this._mem) return this._mem;
     try { return JSON.parse(localStorage.getItem(this.KEY) || "[]"); } catch (e) { return []; }
   },
   _save(list) {
+    if (this.remote) { this._mem = list; this.remote.save(list); return; }
     try { localStorage.setItem(this.KEY, JSON.stringify(list)); this._mem = null; }
     catch (e) { this._mem = list; }
   },
@@ -128,6 +136,29 @@ async function importServerDevices() {
     localStorage.setItem("od.imported", "1");
   } catch (e) { /* no server store: nothing to import */ }
 }
+
+// In-page dialogs (alert/confirm are blocked in some hosts and look out of place everywhere).
+function uiConfirm(title, text, okLabel = "OK") {
+  return new Promise(resolve => {
+    const wrap = document.createElement("div");
+    wrap.className = "ui-dialog-wrap";
+    wrap.innerHTML = `<div class="ui-dialog" role="alertdialog" aria-modal="true">
+      <div class="ui-dialog-title"></div><p class="ui-dialog-text"></p>
+      <div class="ui-dialog-actions"><button type="button" class="btn-secondary" data-r="0">Cancel</button>
+      <button type="button" class="btn-primary small" data-r="1"></button></div></div>`;
+    wrap.querySelector(".ui-dialog-title").textContent = title;
+    wrap.querySelector(".ui-dialog-text").textContent = text || "";
+    const ok = wrap.querySelector('[data-r="1"]'); ok.textContent = okLabel;
+    if (!okLabel) { ok.remove(); wrap.querySelector('[data-r="0"]').textContent = "OK"; }
+    const done = (v) => { wrap.remove(); document.removeEventListener("keydown", onKey); resolve(v); };
+    const onKey = (e) => { if (e.key === "Escape") done(false); };
+    wrap.addEventListener("click", (e) => { if (e.target === wrap) done(false); const b = e.target.closest("[data-r]"); if (b) done(b.dataset.r === "1"); });
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(wrap);
+    (ok.isConnected ? ok : wrap.querySelector("[data-r]")).focus();
+  });
+}
+const uiAlert = (title, text) => uiConfirm(title, text, "");
 
 async function referenceData() {
   if (!_referenceData) _referenceData = await api("/api/reference");
@@ -208,12 +239,17 @@ function viewHash(state) {
   return location.pathname;
 }
 
+// Some hosts (sandboxed frames) refuse history changes: the app still works, without the back gesture.
+function histSet(kind, state, url) {
+  try { history[kind](state, "", url); } catch (e) { try { history[kind](state, ""); } catch (e2) { /* no history */ } }
+}
+
 function pushView(state) {
   if (_restoring) return;
   const cur = history.state;
   if (cur && cur.view === state.view && cur.id === state.id && cur.q === state.q) return;
-  if (!cur) { history.replaceState(state, "", viewHash(state)); return; }
-  history.pushState(state, "", viewHash(state));
+  if (!cur) { histSet("replaceState", state, viewHash(state)); return; }
+  histSet("pushState", state, viewHash(state));
   _navDepth++;
 }
 
@@ -222,6 +258,10 @@ async function routeTo(state) {
   try {
     if (state.view === "device" && state.id) await selectDevice(state.id);
     else if (state.view === "shared") await openShared(state);
+    else if (state.view === "snap") {
+      const snap = window.BETA_SHARE ? await window.BETA_SHARE.load(state.id).catch(() => null) : null;
+      if (snap) await openShared({ view: "shared", type: snap.type, q: snap.q }); else await goHome();
+    }
     else if (state.view === "compare") await openCompare();
     else if (state.view === "scrap") await openScrappage();
     else if (state.view === "plan") await openPlan();
@@ -248,6 +288,7 @@ function stateFromUrl() {
   if (h === "compare") return { view: "compare" };
   if (h === "ban-check") return { view: "scrap" };
   if (h === "plan") return { view: "plan" };
+  if (/^s-[A-Za-z0-9]+$/.test(h)) return { view: "snap", id: h.slice(2) };
   const m = h.match(/^(car|phone)\?(.+)$/);
   if (m) return { view: "shared", type: m[1], q: m[2] };
   const q = new URLSearchParams(location.search);
@@ -275,12 +316,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAddModal(); });
   const start = stateFromUrl();
   const wantsAdd = new URLSearchParams(location.search).get("action") === "add";  // home-screen shortcut
-  history.replaceState(start, "", viewHash(start));
+  histSet("replaceState", start, viewHash(start));
+  if (window.BETA_STORE) {
+    try { Devices._mem = await window.BETA_STORE.load(); Devices.remote = window.BETA_STORE; }
+    catch (e) { /* keep this browser's list */ }
+  }
   await importServerDevices();
   await routeTo(start);
   if (wantsAdd) openAddModal();
   // Installable app: cache the app files so it opens offline.
-  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  if (!window.PY_API && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
     navigator.serviceWorker.register("/sw.js").catch(() => {});
   }
 });
@@ -646,8 +691,12 @@ async function shareDevice() {
   const payload = currentControlPayload();
   if (_assume && Object.keys(_assume).length && d.device_type === "car") payload.assumptions = _assume;
   else delete payload.assumptions;
-  const url = `${location.origin}${location.pathname}#${d.device_type}?${shareQuery(payload)}`;
   const text = shareText(d);
+  let url = `${location.origin}${location.pathname}#${d.device_type}?${shareQuery(payload)}`;
+  if (window.BETA_SHARE) {
+    try { url = await window.BETA_SHARE.save({ type: d.device_type, q: shareQuery(payload) }); }
+    catch (e) { return uiAlert("Couldn't make a link", e.message); }
+  }
   if (navigator.share && isMobile()) {
     try { await navigator.share({ title: deviceName(d), text, url }); return; }
     catch (e) { if (e && e.name === "AbortError") return; }
@@ -771,7 +820,7 @@ async function saveLive() {
     await loadDevices();
     markDirty(false);
   } catch (e) {
-    alert("Couldn't save: " + e.message);
+    uiAlert("Couldn't save: " + e.message);
     markDirty(true);
   }
 }
@@ -786,11 +835,11 @@ async function saveShared() {
     const dev = Devices.add(_activeDevice.device_type, _activeDevice.brand, _activeDevice.model, fields);
     Devices.saveAnalysis(dev.id, payload.holding_years, result);
     await loadDevices();
-    history.replaceState({ view: "device", id: dev.id }, "", `#device/${dev.id}`);
+    histSet("replaceState", { view: "device", id: dev.id }, `#device/${dev.id}`);
     _restoring = true;
     try { await showDevice(Devices.get(dev.id)); } finally { _restoring = false; }
   } catch (e) {
-    alert("Couldn't save: " + e.message);
+    uiAlert("Couldn't save: " + e.message);
   }
 }
 
@@ -1341,7 +1390,7 @@ document.addEventListener("scroll", hideTip, true);
 // ── Delete device ──────────────────────────────────────────────────
 async function deleteDevice(id) {
   const d = _activeDevice;
-  if (!confirm(`Delete ${d ? deviceName(d) : "this device"}? This can't be undone.`)) return;
+  if (!(await uiConfirm(`Delete ${d ? deviceName(d) : "this device"}?`, "This can't be undone.", "Delete"))) return;
   Devices.remove(id);
   goHome();
 }
@@ -2001,7 +2050,7 @@ let _accuracyData = null, _accuracyChart = null;
 async function openAccuracy() {
   if (!_accuracyData) {
     try {
-      _accuracyData = await fetch("/api/backtest").then(r => r.json());
+      _accuracyData = await api("/api/backtest");
     } catch (e) {
       document.getElementById("accuracy-caption").textContent = "Couldn't load the backtest. Check your connection.";
       return;

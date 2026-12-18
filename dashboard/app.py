@@ -85,8 +85,11 @@ def _asset_version() -> str:
     """Short hash of the app shell, so browsers and the service worker pick up new versions."""
     h = hashlib.sha1()
     for rel in _SHELL_FILES + ["js/sw.js", "manifest.webmanifest"]:
-        with open(os.path.join(_STATIC, rel), "rb") as fh:
-            h.update(fh.read())
+        try:
+            with open(os.path.join(_STATIC, rel), "rb") as fh:
+                h.update(fh.read())
+        except OSError:      # the in-browser beta ships the engine without the static files
+            pass
     return h.hexdigest()[:10]
 
 

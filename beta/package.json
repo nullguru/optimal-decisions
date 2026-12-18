@@ -1,0 +1,8 @@
+{
+  "name": "optimal-decisions-beta",
+  "private": true,
+  "type": "module",
+  "description": "Builds the in-browser beta (Claude artifact): Pyodide + compiled engine",
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": { "pyodide": "314.0.8" }
+}

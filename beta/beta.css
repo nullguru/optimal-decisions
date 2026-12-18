@@ -1,0 +1,13 @@
+/* Beta build only: loading screen and save notes. */
+#beta-loading { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center;
+  background: var(--bg, #f6f1ea); padding: 20px; }
+#beta-loading .bl-card { width: min(360px, 100%); text-align: center; }
+#beta-loading .bl-title { font-weight: 800; font-size: 20px; color: var(--text, #2b241d); margin-bottom: 8px; }
+#beta-loading .bl-text { font-size: 14px; color: var(--text-muted, #948a7c); margin-bottom: 14px; min-height: 2.6em; }
+#beta-loading .bl-bar { height: 6px; border-radius: 3px; background: var(--surface-2, #efe7db); overflow: hidden; }
+#beta-loading .bl-bar span { display: block; height: 100%; width: 0; background: var(--accent, #c0734f); transition: width .4s; }
+@media (prefers-reduced-motion: reduce) { #beta-loading .bl-bar span { transition: none; } }
+#beta-note { position: fixed; z-index: 150; left: 50%; transform: translateX(-50%); bottom: calc(88px + env(safe-area-inset-bottom));
+  width: min(520px, calc(100vw - 24px)); background: var(--text, #2b241d); color: var(--bg, #fff); border-radius: 12px;
+  padding: 10px 14px; font-size: 13px; line-height: 1.45; box-shadow: 0 8px 28px rgba(0,0,0,.2); }
+@media (min-width: 761px) { #beta-note { bottom: 24px; } }

@@ -45,3 +45,7 @@ instance/
 
 # Logs
 *.log
+
+# Beta build (node tooling; dist/ is already ignored above)
+beta/node_modules/
+beta/package-lock.json
