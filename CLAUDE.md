@@ -42,6 +42,7 @@ decisions/
 │   ├── decision.py            # keep_or_replace(): the keep/replace verdict
 │   ├── assumptions.py         # adjustable assumptions, good/likely/bad ranges, budget planner
 │   ├── alternatives.py        # "same money, different car": new + used options vs. keeping yours
+│   ├── journey.py             # switch plan: buy-sell-buy rhythms over 5–15 years vs. keeping each car
 │   ├── factory.py             # build_profile(): stored fields → profile (used by CLI + API)
 │   ├── registry.py            # DEVICE_REGISTRY dict mapping type → class + form schema
 │   ├── car/
@@ -148,6 +149,12 @@ It then opens full-screen with its own icon. Offline caching (the service worker
   later year using `keep_from[s]`), hides used cars older than yours and your own model unless newer, and charts
   "keeping yours from year s" against the picked car to show when a switch pays. Model defaults (segment, body,
   seats, real-world km/l) come from `devices/car/model_specs.json`. EVs are left out (no EV resale curve).
+- **Switch plan** (`#switch-plan/<id>`, teaser on every car's page): `devices/journey.py` costs every rhythm over a
+  horizon (default 10 yrs): the same car new every k years, or 1–3 years old every k years, after keeping an owned
+  car s years. Cost per year = EUAC over the horizon (car held at the end counted at its value), compared with the
+  base plan (keep each car as long as it may be driven). Plans whose last car would be kept under half the rhythm
+  are left out. Brand-new switching pays on-road charges again each time, so it usually costs +10–30%; a nearly-new
+  rhythm often matches the base plan with a car half as old on average. The no-claim bonus carries to the next car.
 - Plan a car → "Price a specific car": catalogue picker → all-in per month vs. the budget, with a link to the full
   breakdown (a `#car?…` link with `cr=true` for on-road costs).
 - Device page on phones: controls fold into one summary line, the value explainer is folded, the sell-in table becomes a tappable list, and unsaved changes show a save bar above the tab bar.

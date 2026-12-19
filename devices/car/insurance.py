@@ -290,15 +290,18 @@ def insurance_cost_over_years(
     max_years: int = 15,
     claims_in_years: Optional[list[int]] = None,
     start_age: float = 0,
+    start_claim_free: int = 0,
 ) -> list[dict]:
     """
     Project insurance cost year-by-year.
     Holding year 1 corresponds to car age start_age + 1.
     Assumes no claims (max NCB buildup) unless claims_in_years specified.
+    `start_claim_free`: claim-free years the owner already has (the no-claim
+    bonus belongs to the owner and moves to their next car).
     """
     claims_set = set(claims_in_years) if claims_in_years else set()
     results = []
-    claim_free_streak = 0
+    claim_free_streak = max(0, min(int(start_claim_free), 5))
 
     for holding_year in range(1, max_years + 1):
         age = int(start_age + holding_year)

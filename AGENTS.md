@@ -203,6 +203,7 @@ Start the server first:
 | `POST` | `/api/devices/<id>/analyse` | Run TCO analysis (+ `decision` for owned devices) |
 | `POST` | `/api/device/tco` | One-shot analysis from a body (no storage) |
 | `POST` | `/api/device/alternatives` | Same money, different car: new and used cars costing about what keeping this owned car costs |
+| `POST` | `/api/device/switch-plan` | Switch plan: every buy-sell-buy rhythm for a car (new or owned) over 5–15 years |
 | `POST` | `/api/device/compare` | Keep-or-switch between two devices |
 | `GET` | `/api/catalog` | Car picker: brands → models → variants with today's ex-showroom price, fuel, gearbox |
 | `GET` | `/api/device/types` | Field schema for the add form |
@@ -219,6 +220,16 @@ Start the server first:
 and every real used listing (asking + ₹5,000 transfer + road tax again if registered in another state), each with
 `cost_best`/`best_hold`, `cost_at["3"|"5"|"7"|"10"]` = `{cost, years, value_after}`, `cash_needed`, `life_years`.
 Costs are per year (EUAC, today's rupees); the screen filters by band, holding period, fuel, body etc.
+
+`POST /api/device/switch-plan` takes a car's fields (new or owned, + optional `assumptions`, `horizon` in
+5/8/10/12/15, default 10) and returns `plans`: keep yours `start` years (owned only), then the same car new
+(`kind: "new"`) or `age_bought` 1–3 years old (`kind: "used"`, dealer asking price + ₹5,000 transfer) every
+`every` years until the horizon. Each plan has `cost_per_year`/`per_month` (EUAC over the horizon, today's
+rupees, the car held at the end counted at its value), `range` (good/bad), `vs_base`, `within_all`, `cars`,
+`average_age`, `legs` (`from`, `to`, `buy`, `sell`, `topup`, `running`, `values`) and `cumulative` (net cost so far
+by year). Highlights: `base_id` (keep each car as long as it may be driven), `cheapest_id`, `newest_id` (lowest
+average car age within +5% of base), `best_new_id` (cheapest brand-new rhythm switching more often than base).
+The no-claim bonus moves to the next car (`start_claim_free` in insurance, `ncb_years` on the profile).
 
 `POST /api/device/tco` and `/api/devices/<id>/analyse` accept an optional `assumptions` object
 (`resale`, `sell_discount`, `maintenance`, `insurance`, `fuel_inflation`, `discount_rate`; out-of-range

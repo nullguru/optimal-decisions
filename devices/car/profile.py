@@ -114,6 +114,7 @@ class CarDeviceProfile(DeviceProfile):
         self.insurance_mult = 1.0     # premiums vs. the IRDAI-based estimate
         self.fuel_inflation = self.FUEL_INFLATION
         self.sell_discount = self.SELL_DISCOUNT  # you sell below the dealer's asking price
+        self.ncb_years = 0  # claim-free years brought from the owner's last car (no-claim bonus moves with you)
 
         # Pre-compute projections once (cache for repeated calls)
         self._max_years_cached = 0
@@ -154,7 +155,7 @@ class CarDeviceProfile(DeviceProfile):
         self._insurance_cache = insurance_cost_over_years(
             self.original_ex_showroom, self.engine_cc, self.city, self.fuel_type,
             addons=self.insurance_addons, max_years=n,
-            start_age=self.current_age_years,
+            start_age=self.current_age_years, start_claim_free=self.ncb_years,
         )
         self._maintenance_cache = maintenance_cost_over_years(
             self.segment, self.annual_km, self.transmission,

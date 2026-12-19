@@ -11,6 +11,7 @@ let _selectedDeviceType = null;
 let _referenceData = null;      // cached /api/reference
 let _lastResult = null;
 let _altTeaserKey = null;
+let _jrTeaserKey = null;
 let _dirty = false;
 
 const THIS_YEAR = new Date().getFullYear();
@@ -189,10 +190,10 @@ function syncThemeUi() {
 }
 
 // ── Navigation ─────────────────────────────────────────────────────
-const PANELS = ["home-panel", "device-panel", "plan-panel", "alt-panel", "compare-panel", "scrappage-panel", "empty-state"];
+const PANELS = ["home-panel", "device-panel", "plan-panel", "alt-panel", "journey-panel", "compare-panel", "scrappage-panel", "empty-state"];
 
 const TOP_TITLES = { "compare-panel": "Compare & Switch", "scrappage-panel": "Ban check", "plan-panel": "Plan a car",
-  "alt-panel": "Same money, different car" };
+  "alt-panel": "Same money, different car", "journey-panel": "Switch plan" };
 
 function showPanel(id, nav) {
   PANELS.forEach(p => { document.getElementById(p).style.display = p === id ? "" : "none"; });
@@ -235,6 +236,7 @@ let _navDepth = 0;
 function viewHash(state) {
   if (state.view === "device") return `#device/${state.id}`;
   if (state.view === "alt") return `#alternatives/${state.id}`;
+  if (state.view === "journey") return `#switch-plan/${state.id}`;
   if (state.view === "compare") return "#compare";
   if (state.view === "scrap") return "#ban-check";
   if (state.view === "plan") return "#plan";
@@ -261,6 +263,7 @@ async function routeTo(state) {
   try {
     if (state.view === "device" && state.id) await selectDevice(state.id);
     else if (state.view === "alt" && state.id) await openAlternatives(state.id);
+    else if (state.view === "journey" && state.id) await openJourney(state.id);
     else if (state.view === "shared") await openShared(state);
     else if (state.view === "snap") {
       const snap = window.BETA_SHARE ? await window.BETA_SHARE.load(state.id).catch(() => null) : null;
@@ -290,6 +293,7 @@ function stateFromUrl() {
   const h = location.hash.replace(/^#/, "");
   if (h.startsWith("device/")) return { view: "device", id: h.slice(7) };
   if (h.startsWith("alternatives/")) return { view: "alt", id: h.slice(13) };
+  if (h.startsWith("switch-plan/")) return { view: "journey", id: h.slice(12) };
   if (h === "compare") return { view: "compare" };
   if (h === "ban-check") return { view: "scrap" };
   if (h === "plan") return { view: "plan" };
@@ -1074,6 +1078,10 @@ function renderAnalysisResults(result) {
     const tk = _activeDevice.id + JSON.stringify(_activeDevice.fields) + JSON.stringify(_assume);
     if (tk !== _altTeaserKey) { _altTeaserKey = tk; renderAltTeaser(_activeDevice); }
   } else { _altTeaserKey = null; const t = document.getElementById("alt-teaser"); if (t) t.innerHTML = ""; }
+  if (_activeDevice) {
+    const jk = _activeDevice.id + JSON.stringify(_activeDevice.fields) + JSON.stringify(_assume);
+    if (jk !== _jrTeaserKey) { _jrTeaserKey = jk; renderJourneyTeaser(_activeDevice); }
+  }
 
   // Holding slider can't go past the device's life.
   const slider = document.getElementById("holding-slider");
@@ -2816,5 +2824,285 @@ async function renderAltTeaser(rec) {
          ${plural(nNew, "new variant")} and ${plural(nUsed, "used listing")}, kept 5 years. For example ${picks.map(esc).join(", ")}.`
       : `No other car costs about the same as keeping yours. See what costs a little more.`}</div>
     <button type="button" class="btn-primary small" onclick="openAlternatives('${esc(rec.id)}')">See the alternatives →</button>
+  </div>`;
+}
+
+// ── Switch plan: buy, sell, buy again ──────────────────────────────
+// Every rhythm over a horizon (new every k years, a 1–3-year-old every k years, after keeping yours s years),
+// in today's rupees, against the base plan: keep each car as long as it may be driven.
+const JR_DEFAULTS = { horizon: 10, start: "any", kind: "all", band: "5", sort: "newest" };
+const JR_BANDS = { "0": 0, "5": 0.05, "10": 0.10, "20": 0.20, "all": Infinity };
+const JR_CHIPS = {
+  kind: [["all", "New or nearly new"], ["new", "Brand new"], ["used", "Nearly new (1–3 yrs)"]],
+  band: [["0", "Same or less"], ["5", "Up to +5%"], ["10", "+10%"], ["20", "+20%"], ["all", "Any cost"]],
+  sort: [["newest", "Newest car"], ["cheap", "Lowest cost"], ["cars", "Most cars"]],
+};
+let _jrF = Object.assign({}, JR_DEFAULTS, (() => { try { return JSON.parse(localStorage.getItem("jrFilters") || "{}"); } catch (e) { return {}; } })(), { horizon: JR_DEFAULTS.horizon });
+let _jr = null;                // { id, rec, data }
+let _jrPick = null;            // plan id shown in the picked card
+let _jrChart = null;
+const _jrCache = new Map();
+
+function fetchJourney(rec, horizon) {
+  const body = Object.assign(altPayload(rec), { horizon });
+  const key = JSON.stringify(body);
+  if (!_jrCache.has(key)) {
+    const pr = api("/api/device/switch-plan", body);
+    pr.catch(() => _jrCache.delete(key));
+    if (_jrCache.size > 8) _jrCache.clear();
+    _jrCache.set(key, pr);
+  }
+  return _jrCache.get(key);
+}
+
+const jrYear = (t) => THIS_YEAR + t;
+const lcFirst = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+function jrCarWord(p, model, article) {
+  if (p.kind === "used") return `${article ? "a " : ""}${p.age_bought}-year-old ${model}`;
+  return `${article ? "a " : ""}new ${model}`;
+}
+// "Keep yours to 2028, then a 1-year-old Compass every 4 years"
+function jrTitle(p, data) {
+  const H = data.horizon, model = data.car.model, left = H - p.start;
+  if (p.kind === "keep") return `Keep yours all ${H} years`;
+  const once = p.every >= left;
+  const rhythm = once ? `${jrCarWord(p, model, true)}, kept ${plural(left, "year")}` : `${jrCarWord(p, model, true)} ${jrEvery(p.every)}`;
+  if (!data.owned) return cap(once ? `one ${jrCarWord(p, model, false)}, kept ${plural(left, "year")}` : rhythm);
+  return p.start === 0 ? `Sell yours now, then ${rhythm}` : `Keep yours to ${jrYear(p.start)}, then ${rhythm}`;
+}
+const jrEvery = (k) => k === 1 ? "every year" : `every ${k} years`;
+const jrYrs = (a) => `${a} ${a === 1 ? "yr" : "yrs"}`;
+function jrDiff(p) {
+  const pct = Math.round(p.vs_base * 100);
+  if (Math.abs(pct) <= 1) return `<span class="alt-diff same">about the same</span>`;
+  return `<span class="alt-diff ${pct > 0 ? "up" : "down"}">${pct > 0 ? "+" : "−"}${Math.abs(pct)}% vs base</span>`;
+}
+function jrDiffText(p) {
+  const pct = Math.round(p.vs_base * 100);
+  return Math.abs(pct) <= 1 ? "about the same money as" : pct > 0 ? `${pct}% more than` : `${-pct}% less than`;
+}
+function jrBadges(p, data) {
+  const b = [];
+  if (p.id === data.base_id) b.push(["base", "Base plan"]);
+  if (p.id === data.newest_id) b.push(["newest", "Newest car for the money"]);
+  if (p.id === data.cheapest_id) b.push(["cheap", "Cheapest"]);
+  if (p.within_all && p.id !== data.base_id) b.push(["sure", "Within 5% in good, likely and bad cases"]);
+  return b.map(([c, t]) => `<span class="jr-badge ${c}">${esc(t)}</span>`).join("");
+}
+
+function jrRows(data, f) {
+  const max = JR_BANDS[f.band] ?? 0.05;
+  const rows = data.plans.filter(p => {
+    if (p.id === data.base_id) return true;
+    if (f.kind !== "all" && p.kind !== f.kind) return false;
+    if (data.owned && f.start !== "any" && p.start !== Number(f.start)) return false;
+    return p.vs_base <= max + 1e-9;
+  });
+  const by = {
+    newest: (a, b) => (a.average_age - b.average_age) || (a.cost_per_year - b.cost_per_year),
+    cheap: (a, b) => a.cost_per_year - b.cost_per_year,
+    cars: (a, b) => (b.cars - a.cars) || (a.cost_per_year - b.cost_per_year),
+  }[f.sort] || ((a, b) => a.cost_per_year - b.cost_per_year);
+  return rows.sort(by);
+}
+
+function renderJourneyControls(data) {
+  const chips = Object.assign({}, JR_CHIPS, {
+    horizon: data.horizons.map(h => [h, `${h} years`]),
+    start: [["any", "Any"], ...data.starts.map(s => [s, s === 0 ? "Sell now" : String(jrYear(s))])],
+  });
+  if (_jrF.start !== "any" && !data.starts.includes(Number(_jrF.start))) _jrF.start = "any";
+  document.getElementById("jf-start-row").style.display = data.owned ? "" : "none";
+  for (const name of ["horizon", "start", "kind", "band", "sort"]) {
+    const el = document.getElementById("jf-" + name);
+    el.innerHTML = chips[name].map(([v, t]) =>
+      `<button type="button" role="radio" aria-checked="${String(v) === String(_jrF[name])}" class="seg-btn${String(v) === String(_jrF[name]) ? " active" : ""}" data-v="${esc(v)}">${esc(t)}</button>`).join("");
+    el.onclick = async (e) => {
+      const b = e.target.closest(".seg-btn"); if (!b) return;
+      _jrF[name] = name === "horizon" ? Number(b.dataset.v) : b.dataset.v;
+      try { localStorage.setItem("jrFilters", JSON.stringify(Object.assign({}, _jrF, { start: "any", horizon: JR_DEFAULTS.horizon }))); } catch (err) {}
+      if (name === "horizon") { await loadJourney(_jr.id); return; }
+      renderJourneyControls(_jr.data);
+      renderJourneyList();
+    };
+  }
+}
+
+function renderJourneyAnswer(data) {
+  const P = Object.fromEntries(data.plans.map(p => [p.id, p]));
+  const base = P[data.base_id], newest = P[data.newest_id], cheap = P[data.cheapest_id], bnew = P[data.best_new_id];
+  const car = data.car, H = data.horizon;
+  document.getElementById("jr-subtitle").textContent =
+    `Every buy-sell-buy rhythm for your ${car.brand} ${car.model} over the next ${H} years, costed for ${cap(car.city)} at ${Number(car.monthly_km).toLocaleString("en-IN")} km a month, in today's rupees.`;
+  const pickBtn = (p, t) => p ? `<button type="button" class="link-btn" data-jr-pick="${esc(p.id)}">${t}</button>` : "";
+  let main, note;
+  if (newest) {
+    main = `${newest.kind === "new" ? "Yes" : "Yes, with a nearly-new car"}: ${esc(jrTitle(newest, data))}`;
+    note = `That's ${plural(newest.cars, "car")} in ${H} years with an average age of <b>${newest.average_age} years</b> (instead of ${base.average_age}), for
+      <b>${fmtL(newest.per_month)} a month</b>: ${jrDiffText(newest)} the base plan (${esc(lcFirst(jrTitle(base, data)))}, ${fmtL(base.per_month)} a month). ${pickBtn(newest, "See the journey ↓")}`;
+  } else {
+    main = "Not for the same money";
+    note = `Every way of switching more often costs over ${Math.round(data.band * 100)}% more than the base plan (${esc(lcFirst(jrTitle(base, data)))}, ${fmtL(base.per_month)} a month). Widen the cost band below to see what it takes.`;
+  }
+  const bits = [];
+  if (bnew) bits.push(`<li><b>Brand new more often</b>: ${esc(lcFirst(jrTitle(bnew, data)))} costs ${fmtL(bnew.per_month)} a month (${jrDiffText(bnew)} base).
+    ${car.on_road_extra ? `Each new car pays about <b>${fmtL(car.on_road_extra)}</b> again in road tax, registration and first-year insurance, and` : "Each new car"} loses about <b>${fmtL(car.first_year_loss)}</b> in its first year: that's what makes brand-new switching dear. A 1–3-year-old car has already paid both. ${pickBtn(bnew, "See it")}</li>`);
+  if (cheap && cheap.id !== data.base_id) bits.push(`<li><b>Cheapest of all</b>: ${esc(lcFirst(jrTitle(cheap, data)))}, ${fmtL(cheap.per_month)} a month (${jrDiffText(cheap)} base). ${pickBtn(cheap, "See it")}</li>`);
+  if (data.owned) bits.push(`<li>Your car can stay on the road until about ${jrYear(car.life_years)} (${esc(car.end_rule)}); it's worth about ${fmtL(car.sell_now)} today.</li>`);
+  document.getElementById("jr-answer").innerHTML = `<div class="headline-card jr-answer-card">
+    <div class="headline-badge">CAN YOU KEEP SWITCHING FOR THE SAME MONEY?</div>
+    <div class="headline-main jr-main">${main}</div>
+    <div class="headline-note">${note}</div>
+    ${bits.length ? `<ul class="jr-bits">${bits.join("")}</ul>` : ""}
+  </div>`;
+  document.getElementById("jr-answer").onclick = jrPickClick;
+}
+
+function jrPickClick(e) {
+  const b = e.target.closest("[data-jr-pick]"); if (!b) return;
+  _jrPick = b.dataset.jrPick;
+  renderJourneyList();
+  document.getElementById("jr-pick").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function jrLegLabel(leg) {
+  return leg.kind === "yours" ? "Yours" : leg.kind === "new" ? "New" : `${Math.round(leg.age_from)}-yr-old`;
+}
+
+function renderJourneyPick(data) {
+  const P = Object.fromEntries(data.plans.map(p => [p.id, p]));
+  const p = P[_jrPick] || P[data.base_id];
+  const base = P[data.base_id], H = data.horizon, model = data.car.model;
+  document.getElementById("jr-pick-head").innerHTML = `<div class="alt-head">
+      <div class="alt-title"><div class="alt-name">${esc(jrTitle(p, data))}</div>
+        <div class="alt-var">${plural(p.cars, "car")} bought in ${H} years · average age ${p.average_age} years · net ${fmtL(p.cash_out)} put into cars</div>
+        <div class="jr-badges">${jrBadges(p, data)}</div></div>
+      <div class="alt-cost"><b>${fmtL(p.per_month)}</b><small>/month</small>${p.id === data.base_id ? "" : jrDiff(p)}
+        <span class="jr-range">${fmtL(Math.min(p.range.good, p.range.bad) / 12)}–${fmtL(Math.max(p.range.good, p.range.bad) / 12)} good to bad</span></div>
+    </div>`;
+  document.getElementById("jr-timeline").innerHTML = `<div class="jr-bar">${p.legs.map(l =>
+      `<div class="jr-leg ${l.kind}" style="flex:${l.to - l.from}" title="${esc(jrLegLabel(l))}: ${jrYear(l.from)}–${jrYear(l.to)}">
+        <span class="jr-leg-name">${esc(jrLegLabel(l))}</span><span class="jr-leg-yrs">${jrYear(l.from)}–${String(jrYear(l.to)).slice(2)}</span></div>`).join("")}</div>`;
+  const steps = [];
+  p.legs.forEach((l, i) => {
+    const run = l.running.length ? l.running.reduce((a, b) => a + b, 0) / l.running.length / 12 : 0;
+    const what = l.kind === "yours" ? `your ${model}` : `${jrCarWord({ kind: l.kind, age_bought: Math.round(l.age_from) }, model, true)}`;
+    let head;
+    if (l.kind === "yours") head = `Keep your ${esc(model)} <span class="muted">(worth ${fmtL(l.buy)} today)</span>`;
+    else if (i === 0 && !data.owned) head = `Buy ${esc(what)} for <b>${fmtL(l.buy)}</b> <span class="muted">${l.kind === "new" ? (data.car.all_in_price ? "all-in" : "on-road") : "dealer price + transfer"}</span>`;
+    else head = `Sell for ${fmtL(i ? p.legs[i - 1].sell : data.car.sell_now)}, buy ${esc(what)} for ${fmtL(l.buy)}: <b>add ${fmtL(Math.max(0, l.topup))}</b>${l.topup < 0 ? ` <span class="muted">(${fmtL(-l.topup)} back)</span>` : ""}`;
+    steps.push(`<li><span class="jr-y">${jrYear(l.from)}</span><div>${head}<div class="muted">Runs about ${fmtL(run)} a month (fuel, insurance, servicing) for ${plural(l.to - l.from, "year")}</div></div></li>`);
+  });
+  const last = p.legs[p.legs.length - 1];
+  steps.push(`<li><span class="jr-y">${jrYear(H)}</span><div>You hold a ${last.age_to}-year-old ${esc(model)} worth about <b>${fmtL(last.sell)}</b> <span class="muted">(counted as money back)</span></div></li>`);
+  document.getElementById("jr-steps").innerHTML = `<ol class="jr-steps">${steps.join("")}</ol>`;
+
+  if (_jrChart) { _jrChart.destroy(); _jrChart = null; }
+  const text = cssVar("--text-muted"), grid = cssVar("--border");
+  const labels = p.cumulative.map((_, y) => String(jrYear(y)));
+  const datasets = [{ label: p.id === data.base_id ? "Base plan" : "This plan", data: p.cumulative, borderColor: cssVar("--sage"), backgroundColor: cssVar("--sage"),
+    tension: 0, pointRadius: 3, borderWidth: 2.5, stepped: false }];
+  if (p.id !== data.base_id) datasets.push({ label: "Base plan", data: base.cumulative, borderColor: cssVar("--accent"), backgroundColor: cssVar("--accent"),
+    borderDash: [6, 4], pointRadius: 0, borderWidth: 2 });
+  _jrChart = new Chart(document.getElementById("jr-chart"), {
+    type: "line", data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { position: "top", labels: { font: { size: 11 }, color: text, boxWidth: 12 } },
+        tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${fmtL(c.parsed.y)}` } } },
+      scales: {
+        x: { ticks: { font: { size: 11 }, color: text }, grid: { display: false } },
+        y: { beginAtZero: true, ticks: { callback: v => fmtL(v), maxTicksLimit: 6, font: { size: 11 }, color: text }, grid: { color: grid } },
+      },
+    },
+  });
+}
+
+function renderJourneyList() {
+  if (!_jr) return;
+  const data = _jr.data;
+  const rows = jrRows(data, _jrF);
+  if (!data.plans.some(p => p.id === _jrPick)) _jrPick = data.newest_id || data.base_id;
+  const n = rows.length - 1;
+  document.getElementById("jr-summary").innerHTML = `<div class="alt-count">${n > 0
+    ? `<b>${plural(n, "other plan")}</b> ${_jrF.band === "all" ? "at any cost, against" : `cost ${_jrF.band === "0" ? "the same as or less than" : `up to ${_jrF.band}% more than`}`} the base plan (${fmtL(rows.find(r => r.id === data.base_id).per_month)}/month).`
+    : "No other plan fits these filters. Try a wider cost band."} Tap a plan to see its journey.</div>`;
+  document.getElementById("jr-list").innerHTML = rows.slice(0, 40).map(p => `
+    <button type="button" class="card jr-row${p.id === _jrPick ? " picked" : ""}" data-jr-pick="${esc(p.id)}">
+      <div class="jr-row-main"><div class="jr-row-name">${esc(jrTitle(p, data))}</div>
+        <div class="jr-row-meta">${plural(p.cars, "car")} · average age ${jrYrs(p.average_age)} · net ${fmtL(p.cash_out)} into cars</div>
+        <div class="jr-badges">${jrBadges(p, data)}</div></div>
+      <div class="alt-sub-cost"><b>${fmtL(p.per_month)}</b><small>/mo</small>${p.id === data.base_id ? `<span class="alt-diff same">yardstick</span>` : jrDiff(p)}</div>
+    </button>`).join("");
+  document.getElementById("jr-list").onclick = jrPickClick;
+  renderJourneyPick(data);
+}
+
+function renderJourneyHow(data) {
+  const c = data.car;
+  document.getElementById("jr-how").innerHTML = `<ul>
+    <li><b>The base plan</b> keeps each car for as long as it may be driven within the ${data.horizon} years${data.owned ? `: yours to ~${jrYear(c.life_years)}, then a new one` : ""}. Every plan is compared with it.</li>
+    <li><b>Cost per month</b> = everything you pay (car prices, fuel, insurance, servicing) minus everything you get back (each sale, and what the car you hold at the end is worth), spread evenly over the ${data.horizon} years with ${(data.assumptions.discount_rate * 100).toFixed(1)}% a year interest on money tied up in cars. All in today's rupees: a car costs the same in ${jrYear(5)} as today.</li>
+    <li><b>Brand new</b> means the on-road price${c.on_road_extra ? ` (about ${fmtL(c.on_road_extra)} above the ${fmtL(c.ex_showroom)} ex-showroom price)` : ""} every time. <b>Nearly new</b> is the same car 1–3 years old, bought from a dealer at the asking price (what an owner gets plus the dealer's margin) plus ${fmtL(data.transfer_cost)} transfer paperwork. You always sell at what an owner gets, below the dealer's price.</li>
+    <li>Your <b>no-claim bonus</b> moves with you to the next car, so insurance doesn't restart at full price.</li>
+    <li>Age limits where you drive apply (${esc(c.end_rule)}): a plan never keeps a car past them.</li>
+    <li>Not included: haggling, accessories you move across, loan interest above the ${(data.assumptions.discount_rate * 100).toFixed(1)}%, and new-car prices rising faster than inflation (that would make brand-new switching dearer still).</li>
+  </ul>`;
+}
+
+async function loadJourney(id) {
+  const rec = Devices.get(id);
+  document.getElementById("jr-error").style.display = "none";
+  document.getElementById("jr-answer").innerHTML = `<div class="skeleton">Costing every buy-sell-buy rhythm for you…</div>`;
+  try {
+    const data = await fetchJourney(rec, _jrF.horizon);
+    if (_activeDeviceId !== id) return;
+    _jr = { id, rec, data };
+    if (!data.plans.some(p => p.id === _jrPick)) _jrPick = data.newest_id || data.base_id;
+    renderJourneyAnswer(data);
+    renderJourneyControls(data);
+    renderJourneyList();
+    renderJourneyHow(data);
+  } catch (e) {
+    const err = document.getElementById("jr-error");
+    err.textContent = e.message || "Couldn't work out the switch plan.";
+    err.style.display = "";
+    document.getElementById("jr-answer").innerHTML = "";
+  }
+}
+
+async function openJourney(id) {
+  const rec = Devices.get(id);
+  if (!rec || rec.device_type !== "car") return goHome();
+  restoreOwnAssumptions();
+  pushView({ view: "journey", id });
+  _activeDeviceId = id;
+  destroyCharts();
+  if (!_allDevices.length) await loadDevices(); else renderSidebar(_allDevices);
+  showPanel("journey-panel", null);
+  _jrPick = null;
+  document.getElementById("jr-list").innerHTML = "";
+  document.getElementById("jr-summary").innerHTML = "";
+  await loadJourney(id);
+}
+
+// On the car's page: one line on whether switching often can cost the same, with a link to the full plan.
+async function renderJourneyTeaser(rec) {
+  const box = document.getElementById("journey-teaser");
+  if (!box) return;
+  box.innerHTML = "";
+  if (!rec || rec.shared || rec.device_type !== "car" || !Devices.get(rec.id)) return;
+  let data;
+  try { data = await fetchJourney(rec, JR_DEFAULTS.horizon); } catch (e) { return; }
+  if (!_activeDevice || _activeDevice.id !== rec.id) return;
+  const P = Object.fromEntries(data.plans.map(p => [p.id, p]));
+  const newest = P[data.newest_id], base = P[data.base_id], bnew = P[data.best_new_id];
+  const text = newest
+    ? `Over ${data.horizon} years, <b>${esc(lcFirst(jrTitle(newest, data)))}</b> keeps you in a newer car (average age ${newest.average_age} years instead of ${base.average_age}) for ${jrDiffText(newest)} keeping each car as long as it's allowed.`
+    : `Switching more often than keeping each car as long as it's allowed costs over ${Math.round(data.band * 100)}% more.`;
+  box.innerHTML = `<div class="card alt-teaser jr-teaser">
+    <div class="alt-t-title">🔄 Switch plan: a newer car for the same money?</div>
+    <div class="alt-t-text">${text}${bnew ? ` Brand new ${jrEvery(bnew.every)}: ${bnew.vs_base > 0 ? "+" : ""}${Math.round(bnew.vs_base * 100)}%.` : ""}</div>
+    <button type="button" class="btn-primary small" onclick="openJourney('${esc(rec.id)}')">See the switch plan →</button>
   </div>`;
 }

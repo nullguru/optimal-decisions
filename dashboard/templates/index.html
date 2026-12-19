@@ -127,6 +127,7 @@
 
         <!-- 2. Same money, different car (owned cars) -->
         <div id="alt-teaser"></div>
+        <div id="journey-teaser"></div>
 
 
         <!-- 3. What-if controls -->
@@ -370,6 +371,43 @@
       <details class="fold-section alt-how">
         <summary class="section-heading">How this works</summary>
         <div class="alt-how-body" id="alt-how"></div>
+      </details>
+    </section>
+
+    <!-- Switch plan: buy, sell, buy again -->
+    <section id="journey-panel" class="panel" style="display:none">
+      <div class="panel-header">
+        <div>
+          <h1 class="panel-title">🔄 Switch plan</h1>
+          <div class="panel-subtitle" id="jr-subtitle">Buy, sell, buy again: can you keep driving a newer car for the same money?</div>
+        </div>
+      </div>
+
+      <div id="jr-error" class="error-banner" style="display:none"></div>
+      <div id="jr-answer" aria-live="polite"><div class="skeleton">Costing every buy-sell-buy rhythm for you…</div></div>
+
+      <div class="controls-card alt-controls" id="jr-controls">
+        <div class="alt-filter"><span class="alt-flabel">Plan for</span><div class="seg" id="jf-horizon" role="radiogroup" aria-label="How many years to plan for"></div></div>
+        <div class="alt-filter" id="jf-start-row"><span class="alt-flabel">Keep yours until</span><div class="seg" id="jf-start" role="radiogroup" aria-label="How long you keep your car first"></div></div>
+        <div class="alt-filter"><span class="alt-flabel">Then buy</span><div class="seg" id="jf-kind" role="radiogroup" aria-label="New or nearly new"></div></div>
+        <div class="alt-filter"><span class="alt-flabel">Costs</span><div class="seg" id="jf-band" role="radiogroup" aria-label="Cost compared with the base plan"></div></div>
+        <div class="alt-filter"><span class="alt-flabel">Sort</span><div class="seg" id="jf-sort" role="radiogroup" aria-label="Sort"></div></div>
+      </div>
+
+      <div class="card jr-pick" id="jr-pick">
+        <div id="jr-pick-head"></div>
+        <div class="jr-timeline" id="jr-timeline"></div>
+        <div id="jr-steps"></div>
+        <h3 class="jr-sub">Net cost so far <span class="info" tabindex="0" data-tip="Everything paid so far (car prices, fuel, insurance, servicing) minus what you got for cars sold and what the car you hold is worth now. In today's rupees. Where the lines end is the total cost of each plan.">ⓘ</span></h3>
+        <div class="alt-chart-wrap"><canvas id="jr-chart" aria-label="Net cost so far of the picked plan against the base plan"></canvas></div>
+      </div>
+
+      <div id="jr-summary" aria-live="polite"></div>
+      <div id="jr-list"></div>
+
+      <details class="fold-section alt-how">
+        <summary class="section-heading">How this works</summary>
+        <div class="alt-how-body" id="jr-how"></div>
       </details>
     </section>
 

@@ -70,14 +70,17 @@ for m, p, b in [("GET", "/api/catalog", None), ("GET", "/api/devices", None),
                 ("POST", "/api/device/tco", {"device_type": "car", "brand": "Hyundai", "model": "Creta",
                   "purchase_price": 1200000, "current_age_years": 3, "with_range": True}),
                 ("POST", "/api/device/alternatives", {"device_type": "car", "brand": "Hyundai", "model": "Creta",
-                  "purchase_price": 1200000, "current_age_years": 3, "fuel_type": "petrol", "city": "Delhi"})]:
+                  "purchase_price": 1200000, "current_age_years": 3, "fuel_type": "petrol", "city": "Delhi"}),
+                ("POST", "/api/device/switch-plan", {"device_type": "car", "brand": "Hyundai", "model": "Creta",
+                  "purchase_price": 1500000, "current_age_years": 0, "fuel_type": "petrol", "city": "Delhi",
+                  "compute_on_road": True})]:
     r = json.loads(call(m, p, json.dumps(b) if b else ""))
     out[p] = r["status"]
 json.dumps(out)`);
 const status = JSON.parse(check);
 console.log("engine check:", status);
 if (status["/api/catalog"] !== 200 || status["/api/devices"] !== 404 || status["/api/device/tco"] !== 200
-    || status["/api/device/alternatives"] !== 200) {
+    || status["/api/device/alternatives"] !== 200 || status["/api/device/switch-plan"] !== 200) {
   console.error("compiled engine failed its check"); process.exit(1);
 }
 

@@ -38,6 +38,7 @@ from devices.car.comparison import (
 from devices import calculate_device_tco, DEVICE_REGISTRY
 from devices.decision import keep_or_replace
 from devices.alternatives import find_alternatives
+from devices.journey import switch_plan
 from devices import assumptions
 from devices.factory import build_profile
 from devices.car.depreciation import estimate_odometer
@@ -665,6 +666,23 @@ def api_device_alternatives():
         if data.get("device_type", "car") != "car":
             raise ValueError("Alternatives are worked out for cars only.")
         return jsonify(find_alternatives(data, data.get("assumptions")))
+    except (ValueError, KeyError, TypeError) as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/device/switch-plan", methods=["POST"])
+def api_device_switch_plan():
+    """
+    Switch plan: every buy-sell-buy rhythm for this car over a horizon (default 10 years).
+
+    Request body: the car's fields (new or owned) plus optional "assumptions" and "horizon".
+    """
+    data = request.get_json(silent=True) or {}
+    try:
+        if data.get("device_type", "car") != "car":
+            raise ValueError("Switch plans are worked out for cars only.")
+        horizon = int(float(data.get("horizon") or 10))
+        return jsonify(switch_plan(data, data.get("assumptions"), horizon))
     except (ValueError, KeyError, TypeError) as e:
         return jsonify({"error": str(e)}), 400
 
